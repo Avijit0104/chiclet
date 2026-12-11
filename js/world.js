@@ -217,18 +217,18 @@ function groundTexture(map) {
   const c = document.createElement('canvas'); c.width = cw; c.height = chh;
   const x = c.getContext('2d');
   const toC = (wx, wz) => [(wx + GW) * px, (wz + GD) * px];
-  x.fillStyle = night ? '#24382a' : '#78b24c'; x.fillRect(0, 0, cw, chh);
+  x.fillStyle = night ? '#4f7a58' : '#78b24c'; x.fillRect(0, 0, cw, chh);
   // grass noise
   for (let i = 0; i < 9000; i++) {
-    const g = night ? `rgba(${rr(20, 50) | 0},${rr(50, 80) | 0},${rr(35, 60) | 0},0.35)` : `rgba(${rr(80, 140) | 0},${rr(150, 200) | 0},${rr(50, 90) | 0},0.35)`;
+    const g = night ? `rgba(${rr(50, 90) | 0},${rr(90, 130) | 0},${rr(70, 100) | 0},0.35)` : `rgba(${rr(80, 140) | 0},${rr(150, 200) | 0},${rr(50, 90) | 0},0.35)`;
     x.fillStyle = g; const s = rr(2, 7);
     x.fillRect(rr(0, cw), rr(0, chh), s, s * rr(0.4, 1));
   }
   // the playing field: trampled, sandier grass
   let [fx, fz] = toC(-W, -D);
   const grd = x.createRadialGradient(cw / 2, chh / 2, 20, cw / 2, chh / 2, W * px * 1.1);
-  grd.addColorStop(0, night ? 'rgba(90,80,60,0.55)' : 'rgba(205,175,110,0.65)');
-  grd.addColorStop(0.7, night ? 'rgba(70,70,50,0.35)' : 'rgba(180,170,95,0.35)');
+  grd.addColorStop(0, night ? 'rgba(130,125,100,0.55)' : 'rgba(205,175,110,0.65)');
+  grd.addColorStop(0.7, night ? 'rgba(110,115,90,0.35)' : 'rgba(180,170,95,0.35)');
   grd.addColorStop(1, 'rgba(0,0,0,0)');
   x.fillStyle = grd; x.fillRect(fx, fz, W * 2 * px, D * 2 * px);
   // dirt patches
@@ -294,11 +294,11 @@ export class World {
     this.hay = []; this.anim = [];
     // sky and fog
     this.scene.background = new THREE.Color(night ? 0x0b1430 : 0x9fd3f0);
-    this.scene.fog = new THREE.Fog(night ? 0x0b1430 : 0xbfe0ee, night ? 22 : 45, night ? 75 : 120);
+    this.scene.fog = new THREE.Fog(night ? 0x16224a : 0xbfe0ee, night ? 30 : 45, night ? 90 : 120);
     R.add(sky(night));
     // light
-    const hemi = new THREE.HemisphereLight(night ? 0x4a5f9a : 0xdff1ff, night ? 0x1c1a12 : 0x7a6a40, night ? 0.9 : 1.25);
-    const sun = new THREE.DirectionalLight(night ? 0x9db4ff : 0xffe7c2, night ? 0.85 : 2.1);
+    const hemi = new THREE.HemisphereLight(night ? 0x7f97d6 : 0xdff1ff, night ? 0x2a2a20 : 0x7a6a40, night ? 1.7 : 1.25);
+    const sun = new THREE.DirectionalLight(night ? 0xa9bfff : 0xffe7c2, night ? 1.5 : 2.1);
     sun.position.set(night ? -20 : -25, 30, night ? 10 : -18);
     R.add(hemi, sun);
     // ground
@@ -306,7 +306,7 @@ export class World {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, GD * 2), new THREE.MeshLambertMaterial({ map: t }));
     ground.rotation.x = -Math.PI / 2;
     R.add(ground);
-    const far = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: night ? 0x162619 : 0x5f9a3e }));
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: night ? 0x1f3424 : 0x5f9a3e }));
     far.rotation.x = -Math.PI / 2; far.position.y = -0.05;
     R.add(far);
     // props

@@ -286,7 +286,9 @@ export class Game {
       if (isC) { mode = 'chic'; extra = e.f & F.FROZEN && this.phase !== PHASE.COUNT ? 'COUNTING…' : this.phase === PHASE.CALL ? 'TOUCH ME!' : 'CHICLET'; }
       else if (e.f & F.TOUCHED) mode = 'done';
       drawLabel(e.label, e.id === this.myId ? 'You' : e.name, mode, extra);
-      e.label.visible = !hidden && (e.id !== this.myId || isC);
+      // no name tag right at the camera (it would fill the screen)
+      const camD = Math.hypot(e.x - this.camera.position.x, e.z - this.camera.position.z);
+      e.label.visible = !hidden && (e.id !== this.myId || isC) && camD > 3;
     }
     this.world.update(this.t, occupied);
     // the Chiclet's ground ring

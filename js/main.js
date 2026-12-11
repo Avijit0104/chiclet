@@ -274,5 +274,7 @@ loadKids('models/chars/', (f) => { $('loadbar').style.width = Math.round(10 + f 
     showcase = new Showcase();
     show('menu');
     requestAnimationFrame(loop);
+    // ?demo=1 starts a solo match straight away (used to take the hub's screenshots)
+    if (params.has('demo')) { $('solo').onclick(); setTimeout(() => conn && conn.send({ t: 'set', s: { map: params.get('map') === 'night' ? 'night' : 'day' } }), 50); setTimeout(() => conn && conn.send({ t: 'start' }), 150); }
   })
   .catch((err) => { console.error(err); $('loadtxt').textContent = 'Could not load the game. Check your internet and reload.'; });
