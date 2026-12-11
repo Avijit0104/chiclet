@@ -9,9 +9,10 @@ import { Input } from './input.js';
 import { OnlineConn, LocalConn, clientId } from './net.js';
 import { Game, esc } from './game.js';
 import { sfx } from './audio.js';
+import { view, onViewChange, canFullscreen, isFullscreen, isStandalone, isPhone, enterFullscreen, toggleFullscreen, onFullscreenChange } from './orient.js';
 
 const $ = (id) => document.getElementById(id);
-const screens = ['loading', 'menu', 'lobby', 'pause', 'result', 'how'];
+const screens = ['loading', 'title', 'menu', 'lobby', 'pause', 'result', 'how'];
 const show = (id) => { for (const s of screens) $(s).classList.toggle('show', s === id); };
 const store = {
   get: (k, d) => { try { const v = localStorage.getItem('chiclet_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -37,13 +38,13 @@ function applyQuality() {
   $('qual').textContent = 'Graphics: ' + Q.mode;
 }
 function resize() {
-  const w = window.innerWidth, h = window.innerHeight;
+  const w = view.w, h = view.h; // the game area as the player sees it (sideways on a phone)
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.fov = w / h < 1 ? 75 : 60;
   camera.updateProjectionMatrix();
 }
-window.addEventListener('resize', resize);
+onViewChange(resize);
 
 const input = new Input($('touch'));
 let game = null, conn = null, myId = 0, lobby = null, solo = false, showcase = null;
@@ -83,13 +84,42 @@ class Showcase {
       k.update(dt, { speed: 0, talk: i % 2 === 1, dance: i === 0 && this.t % 14 > 9, glow: 0, t: this.t });
       if (i === 0) k.group.rotation.y = Math.sin(this.t * 0.5) * 0.35;
     });
-    const wide = window.innerWidth > window.innerHeight * 1.1;
-    const cx = wide ? 1.6 : 3;
-    camera.position.set(cx + Math.sin(this.t * 0.12) * 0.25, 1.55, 12.4);
-    camera.lookAt(cx + (wide ? -0.2 : 0), 0.95, 8);
+    // the kids stand in the middle of the screen, between the menu's top bar and its bottom cards
+    const wide = view.w > view.h * 1.1;
+    camera.position.set(3 + Math.sin(this.t * 0.12) * 0.25, wide ? 1.35 : 1.55, wide ? 12.9 : 12.4);
+    camera.lookAt(3, wide ? 0.72 : 0.95, 8);
   }
   dispose() { for (const k of this.kids) { scene.remove(k.group); k.dispose(); } this.world.dispose(); }
 }
+
+// ------------------------------------------------------------------ landing + full screen
+// The landing's PLAY tap is the browser's required "user gesture": on phones it goes full screen and turns
+// the screen sideways where the browser allows it. Elsewhere orient.js shows the game sideways by itself.
+$('tplay').onclick = () => {
+  sfx.unlock();
+  if (isPhone()) enterFullscreen();
+  show('menu');
+};
+function landingHint() {
+  const h = [];
+  if (view.rot) h.push('Turn your phone sideways to play.');
+  if (isPhone() && !canFullscreen && !isStandalone()) h.push('For full screen on iPhone: tap Share, then Add to Home Screen.');
+  $('thint').textContent = h.join(' ');
+  $('thint').classList.toggle('hide', !h.length);
+}
+onViewChange(landingHint);
+if (!canFullscreen) $('app').classList.add('nofs');
+const FS_IN = 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', FS_OUT = 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5';
+function fsLabels(on) {
+  for (const el of document.querySelectorAll('.fsbtn')) {
+    const sp = el.querySelector('span'); if (sp) sp.textContent = on ? 'Exit full screen' : 'Full screen';
+    const p = el.querySelector('path'); if (p) p.setAttribute('d', on ? FS_OUT : FS_IN);
+    el.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+  }
+}
+for (const id of ['fsmenu', 'fsbtn', 'pfs']) $(id).onclick = (e) => { e.stopPropagation(); toggleFullscreen(); };
+onFullscreenChange(fsLabels);
+fsLabels(isFullscreen());
 
 // ------------------------------------------------------------------ menu
 function setChar(i) {
@@ -268,11 +298,12 @@ function loop(now) {
 // ------------------------------------------------------------------ start up
 applyQuality();
 setChar(myChar);
+landingHint();
 loadKids('models/chars/', (f) => { $('loadbar').style.width = Math.round(10 + f * 85) + '%'; })
   .then(() => {
     $('loadbar').style.width = '100%';
     showcase = new Showcase();
-    show('menu');
+    show(params.has('demo') ? 'menu' : 'title');
     requestAnimationFrame(loop);
     // ?demo=1 starts a solo match straight away (used to take the hub's screenshots)
     if (params.has('demo')) { $('solo').onclick(); setTimeout(() => conn && conn.send({ t: 'set', s: { map: params.get('map') === 'night' ? 'night' : 'day' } }), 50); setTimeout(() => conn && conn.send({ t: 'start' }), 150); }

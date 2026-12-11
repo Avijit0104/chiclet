@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1b1230">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chiclet">
 <meta name="description" content="Chiclet - the village catching game, in 3D, for 4 to 8 players on their phones.">
 <title>Chiclet</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,6 +15,8 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<!-- everything lives in #app, so the whole game can be shown sideways on an upright phone (js/orient.js) -->
+<div id="app">
 <canvas id="c"></canvas>
 <div id="touch"></div>
 
@@ -22,33 +28,55 @@
   <p class="credit">Created by Avijit Bose</p>
 </div>
 
-<!-- main menu -->
-<div id="menu" class="screen">
-  <div class="menu-l">
+<!-- landing: the first tap goes full screen and sideways where the phone allows it -->
+<div id="title" class="screen">
+  <div class="ttop">
     <div class="logo">Chiclet</div>
-    <p class="tag">The village catching game. Don't be the Chiclet!</p>
-    <label class="fld">Your name <input id="name" maxlength="14" autocomplete="off" placeholder="Your name"></label>
-    <div class="picker">
-      <button id="prevc" class="round">‹</button>
-      <div><b id="cname">Bablu</b><small>Your kid</small></div>
-      <button id="nextc" class="round">›</button>
-    </div>
-    <button id="solo" class="btn big">Play with bots</button>
-    <div class="row">
-      <button id="create" class="btn">Create room</button>
-      <button id="joinbtn" class="btn ghost">Join room</button>
-    </div>
-    <div id="joinrow" class="row hide">
-      <input id="code" maxlength="4" placeholder="CODE" autocomplete="off">
-      <button id="join" class="btn">Join</button>
-    </div>
-    <div class="row small">
-      <button id="howbtn" class="link">How to play</button>
-      <button id="mute" class="link">Sound: on</button>
-      <button id="qual" class="link">Graphics: auto</button>
-    </div>
-    <p id="menumsg" class="msg"></p>
+    <p class="tag">The village catching game, in 3D. Don't be the Chiclet!</p>
+  </div>
+  <div class="tbottom">
+    <button id="tplay" class="btn huge">TAP TO PLAY</button>
+    <p id="thint" class="hint hide"></p>
     <p class="credit">Created by Avijit Bose</p>
+  </div>
+</div>
+
+<!-- main menu: logo and settings on top, the kids in the middle, your kid and the play buttons below -->
+<div id="menu" class="screen">
+  <div class="mtop">
+    <div class="brand">
+      <div class="logo">Chiclet</div>
+      <p class="tag">The village catching game. Don't be the Chiclet!</p>
+      <p class="credit mcredit">Created by Avijit Bose</p>
+    </div>
+    <div class="tools">
+      <button id="howbtn" class="pill">How to play</button>
+      <button id="mute" class="pill">Sound: on</button>
+      <button id="qual" class="pill">Graphics: auto</button>
+      <button id="fsmenu" class="pill fsbtn"><svg class="fsicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Full screen</span></button>
+    </div>
+  </div>
+  <div class="mbottom">
+    <div class="card">
+      <label class="fld">Your name <input id="name" maxlength="14" autocomplete="off" placeholder="Your name"></label>
+      <div class="picker">
+        <button id="prevc" class="round">‹</button>
+        <div><b id="cname">Bablu</b><small>Your kid</small></div>
+        <button id="nextc" class="round">›</button>
+      </div>
+    </div>
+    <div class="card">
+      <button id="solo" class="btn big">Play with bots</button>
+      <div class="row">
+        <button id="create" class="btn">Create room</button>
+        <button id="joinbtn" class="btn ghost">Join room</button>
+      </div>
+      <div id="joinrow" class="row hide">
+        <input id="code" maxlength="4" placeholder="CODE" autocomplete="off">
+        <button id="join" class="btn">Join</button>
+      </div>
+      <p id="menumsg" class="msg"></p>
+    </div>
   </div>
 </div>
 
@@ -89,6 +117,7 @@
     <button id="bsprint" class="gbtn sprint"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/></svg><span>RUN</span></button>
   </div>
   <button id="menubtn" class="round tiny">II</button>
+  <button id="fsbtn" class="round tiny fsbtn" aria-label="Full screen"><svg class="fsicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
   <div id="fps" class="hide"></div>
   <p class="credit hudcredit">Created by Avijit Bose</p>
 </div>
@@ -100,6 +129,7 @@
     <p class="msg">The match keeps running.</p>
     <button id="resume" class="btn big">Back to the game</button>
     <button id="pmute" class="btn ghost">Sound: on</button>
+    <button id="pfs" class="btn ghost fsbtn"><span>Full screen</span></button>
     <button id="quit" class="btn ghost">Leave match</button>
     <p class="credit">Created by Avijit Bose</p>
   </div>
@@ -139,10 +169,12 @@
       <li>At the end: <b>−1 for every 2 seconds</b> you were the Chiclet. Least Chiclet time wins most matches.</li>
     </ul>
     <h3>Controls</h3>
-    <p>Phone: left thumb moves, right thumb drags to look, buttons on the right. Computer: WASD or arrows, mouse drag to look, Shift run, Space dash, E hide, C call.</p>
+    <p>Phone: hold it sideways. Left thumb moves, right thumb drags to look, buttons on the right. Computer: WASD or arrows, mouse drag to look, Shift run, Space dash, E hide, C call.</p>
     <button id="howclose" class="btn big">Got it</button>
     <p class="credit">Created by Avijit Bose</p>
   </div>
+</div>
+
 </div>
 
 <script type="module" src="js/main.js"></script>

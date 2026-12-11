@@ -1,5 +1,7 @@
 // Touch and keyboard input. Left half of the screen: a floating joystick. Right half: drag to turn the camera.
 // Buttons (sprint / dash / hide / call) are HTML elements wired in main.js through press().
+// Touch positions go through toApp() so they stay right when the game is shown turned sideways (orient.js).
+import { toApp, view } from './orient.js';
 export class Input {
   constructor(el) {
     this.el = el;
@@ -15,12 +17,13 @@ export class Input {
     el.addEventListener('touchmove', (e) => this.tm(e), { passive: false });
     el.addEventListener('touchend', (e) => this.te(e), { passive: false });
     el.addEventListener('touchcancel', (e) => this.te(e), { passive: false });
-    el.addEventListener('mousedown', (e) => { this.drag = { x: e.clientX, y: e.clientY }; });
+    el.addEventListener('mousedown', (e) => { const [x, y] = toApp(e.clientX, e.clientY); this.drag = { x, y }; });
     window.addEventListener('mouseup', () => { this.drag = null; });
     window.addEventListener('mousemove', (e) => {
       if (!this.drag) return;
-      this.turn(e.clientX - this.drag.x, e.clientY - this.drag.y, 0.006);
-      this.drag = { x: e.clientX, y: e.clientY };
+      const [x, y] = toApp(e.clientX, e.clientY);
+      this.turn(x - this.drag.x, y - this.drag.y, 0.006);
+      this.drag = { x, y };
     });
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
@@ -41,27 +44,29 @@ export class Input {
 
   ts(e) {
     for (const t of e.changedTouches) {
-      if (t.clientX < window.innerWidth * 0.45 && !this.stick) {
-        this.stick = { id: t.identifier, x: t.clientX, y: t.clientY };
+      const [x, y] = toApp(t.clientX, t.clientY);
+      if (x < view.w * 0.45 && !this.stick) {
+        this.stick = { id: t.identifier, x, y };
         this.base.style.display = 'block';
-        this.base.style.left = t.clientX + 'px'; this.base.style.top = t.clientY + 'px';
+        this.base.style.left = x + 'px'; this.base.style.top = y + 'px';
         this.knob.style.transform = 'translate(-50%,-50%)';
-      } else if (!this.look) this.look = { id: t.identifier, x: t.clientX, y: t.clientY };
+      } else if (!this.look) this.look = { id: t.identifier, x, y };
     }
     e.preventDefault();
   }
 
   tm(e) {
     for (const t of e.changedTouches) {
+      const [x, y] = toApp(t.clientX, t.clientY);
       if (this.stick && t.identifier === this.stick.id) {
-        let dx = t.clientX - this.stick.x, dy = t.clientY - this.stick.y;
+        let dx = x - this.stick.x, dy = y - this.stick.y;
         const R = 55, d = Math.hypot(dx, dy);
         if (d > R) { dx *= R / d; dy *= R / d; }
         this.mx = dx / R; this.mz = -dy / R;
         this.knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
       } else if (this.look && t.identifier === this.look.id) {
-        this.turn(t.clientX - this.look.x, t.clientY - this.look.y, 0.0085);
-        this.look.x = t.clientX; this.look.y = t.clientY;
+        this.turn(x - this.look.x, y - this.look.y, 0.0085);
+        this.look.x = x; this.look.y = y;
       }
     }
     e.preventDefault();

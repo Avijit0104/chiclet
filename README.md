@@ -11,7 +11,7 @@ A 3D village catching game for phones, based on the Bengali street game we playe
 - If the Chiclet catches nobody for a while (60 s by default), **CALL CHICLET!** appears. After the call, everyone must touch the Chiclet within 15 s. The last one to touch (or anyone who never does) becomes the next Chiclet.
 - Points: catch +3, first touch after a call +2, Chiclet +1/s during a call; at the end −1 for every 2 s you were the Chiclet.
 
-Maps: Village day, Lantern night. Phone: left thumb moves, right thumb looks. Computer: WASD, mouse drag, Shift run, Space dash, E hide, C call.
+Maps: Village day, Lantern night. Phone: hold it sideways (the PLAY tap goes full screen and turns the screen where the phone allows it; otherwise the game shows sideways by itself). Left thumb moves, right thumb looks. Computer: WASD, mouse drag, Shift run, Space dash, E hide, C call.
 
 ## Run locally
 ```

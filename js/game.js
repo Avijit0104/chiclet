@@ -6,6 +6,7 @@ import { CAST } from './shared/cast.js';
 import { Kid } from './kids.js';
 import { World } from './world.js';
 import { sfx, buzz } from './audio.js';
+import { view } from './orient.js';
 
 const $ = (id) => document.getElementById(id);
 const INTERP = 0.11; // others are drawn this far in the past, between two snapshots
@@ -412,7 +413,7 @@ export class Game {
     const el = $('arrow');
     if (!e) { el.style.display = 'none'; return; }
     const v = new THREE.Vector3(e.x, 1.2, e.z).project(this.camera);
-    const W = window.innerWidth, H = window.innerHeight;
+    const W = view.w, H = view.h;
     const behind = v.z > 1;
     let x = v.x, y = v.y;
     if (behind) { x = -x; y = -y; }
