@@ -69,7 +69,7 @@ class Showcase {
     pos.forEach(([x, z, r], i) => {
       const ci = i === 0 ? myChar : others[(i * 3 + 1) % others.length];
       const k = new Kid(ci, { outline: Q.outline });
-      k.group.position.set(x + 4, 0, z - 6);
+      k.group.position.set(x + 3, 0, z + 8);
       k.group.rotation.y = r;
       scene.add(k.group);
       this.kids.push(k);
@@ -84,9 +84,9 @@ class Showcase {
       if (i === 0) k.group.rotation.y = Math.sin(this.t * 0.5) * 0.35;
     });
     const wide = window.innerWidth > window.innerHeight * 1.1;
-    const cx = wide ? 2.6 : 4;
-    camera.position.set(cx + Math.sin(this.t * 0.12) * 0.25, 1.55, -1.6);
-    camera.lookAt(cx + (wide ? -0.2 : 0), 0.95, -6);
+    const cx = wide ? 1.6 : 3;
+    camera.position.set(cx + Math.sin(this.t * 0.12) * 0.25, 1.55, 12.4);
+    camera.lookAt(cx + (wide ? -0.2 : 0), 0.95, 8);
   }
   dispose() { for (const k of this.kids) { scene.remove(k.group); k.dispose(); } this.world.dispose(); }
 }
