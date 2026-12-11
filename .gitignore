@@ -1,0 +1,11 @@
+node_modules/
+# local handoff notes (same as 7 Guti)
+ai.md
+# editor & OS
+.claude/
+.vscode/
+.DS_Store
+Thumbs.db
+# intermediate Blender output (rebuild with tools/blender/build_kids.py, then tools/compress_models.sh)
+models_src/
+.wrangler/

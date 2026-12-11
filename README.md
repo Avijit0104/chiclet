@@ -1,0 +1,27 @@
+# Chiclet
+
+A 3D village catching game for phones, based on the Bengali street game we played as kids. 4–8 players; bots fill the empty seats.
+
+*Created by Avijit Bose*
+
+## How to play
+- One kid is the **Chiclet** (glowing red). Touch someone and they become the next Chiclet. A new Chiclet counts for 2 s and can't catch back the kid who caught them for 3 s.
+- **RUN** sprints while your bar lasts. The Chiclet also has a short **DASH**.
+- **HIDE** in a haystack for up to 8 s. If the Chiclet stands next to your haystack for a second, you're found and caught.
+- If the Chiclet catches nobody for a while (60 s by default), **CALL CHICLET!** appears. After the call, everyone must touch the Chiclet within 15 s. The last one to touch (or anyone who never does) becomes the next Chiclet.
+- Points: catch +3, first touch after a call +2, Chiclet +1/s during a call; at the end −1 for every 2 s you were the Chiclet.
+
+Maps: Village day, Lantern night. Phone: left thumb moves, right thumb looks. Computer: WASD, mouse drag, Shift run, Space dash, E hide, C call.
+
+## Run locally
+```
+npm install
+npm start          # http://localhost:8080
+node tools/simtest.js   # headless bot matches
+```
+
+## Deploy (Cloudflare Workers, free)
+`npx wrangler@4 deploy`. Static files are served as assets; `/ws` goes to one Durable Object per room (`worker.mjs`), which runs the same `js/shared/room.js` as the Node server.
+
+## Credits
+Characters and animations: Quaternius *Universal Base Characters* and *Universal Animation Library* (CC0), reshaped into stylized kids by `tools/blender/build_kids.py`. three.js (MIT).
