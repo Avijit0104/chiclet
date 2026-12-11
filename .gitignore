@@ -1,6 +1,4 @@
 node_modules/
-# local handoff notes (same as 7 Guti)
-ai.md
 # editor & OS
 .claude/
 .vscode/
