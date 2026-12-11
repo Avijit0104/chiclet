@@ -21,7 +21,7 @@ node tools/simtest.js   # headless bot matches
 ```
 
 ## Deploy (Cloudflare Workers, free)
-`npx wrangler@4 deploy`. Static files are served as assets; `/ws` goes to one Durable Object per room (`worker.mjs`), which runs the same `js/shared/room.js` as the Node server.
+Every push to `main` deploys automatically (Cloudflare Workers Builds is connected to this repo, deploy command `npx wrangler deploy`). By hand: `npx wrangler@4 deploy`. Static files are served as assets; `/ws` goes to one Durable Object per room (`worker.mjs`), which runs the same `js/shared/room.js` as the Node server.
 
 ## Credits
 Characters and animations: Quaternius *Universal Base Characters* and *Universal Animation Library* (CC0), reshaped into stylized kids by `tools/blender/build_kids.py`. three.js (MIT).
