@@ -48,6 +48,16 @@ onViewChange(resize);
 
 const input = new Input($('touch'));
 let game = null, conn = null, myId = 0, lobby = null, solo = false, showcase = null;
+// The Friend's Night hub passes the player's name as #name=… (the part after # never reaches a server).
+// Remember it as this game's saved name, then tidy the address bar (keeping ?room=).
+(function nameFromHub() {
+  const m = /(?:^#|&)name=([^&]*)/.exec(location.hash);
+  if (!m) return;
+  let name = '';
+  try { name = decodeURIComponent(m[1]).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); } catch { /* bad encoding */ }
+  if (name) store.set('name', name);
+  history.replaceState(null, '', location.pathname + location.search);
+})();
 let myChar = store.get('char', 0), myName = store.get('name', '');
 $('name').value = myName;
 const params = new URLSearchParams(location.search);

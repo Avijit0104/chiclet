@@ -18,6 +18,12 @@ const PUBLIC = ['index.html', 'manifest.webmanifest', 'sw.js', 'icon.svg', 'css/
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/healthz') { res.writeHead(200, { 'Cache-Control': 'no-store' }); return res.end('ok'); }
+  if (url.pathname === '/live') { // same answer as the Cloudflare Worker's /live, for the Friend's Night hub
+    let roomsLive = 0, players = 0;
+    for (const r of rooms.values()) { const n = r.humans().length; if (n) { roomsLive++; players += n; } }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ rooms: roomsLive, players }));
+  }
   let rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
   if (rel.includes('..') || !PUBLIC.some((p) => (p.endsWith('/') ? rel.startsWith(p) : rel === p))) { res.writeHead(404); return res.end('Not found'); }
   const file = path.join(ROOT, rel);

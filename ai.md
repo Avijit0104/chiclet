@@ -23,3 +23,9 @@ Cloudflare Workers Builds is connected to GitHub Avijit0104/chiclet, branch `mai
 
 ## Landscape + landing page (2026-12-11, branch `landscape-landing`)
 New landing screen (TAP TO PLAY), menu redone for sideways phones (logo + settings on top, kids in the middle, your kid card bottom-left, play card bottom-right), full screen buttons (menu, in-match under the pause button, pause screen; hidden where the browser has no full screen, e.g. iPhone, which gets an Add to Home Screen tip). CSS uses `--sat/--sar/--sab/--sal` (safe areas turned with the game) and `@container app` queries instead of `@media`. Checked: `node --check`, simtest, the orient.js mapping math in Node. NOT checked: in a real browser or phone (no headless browser was available in the cloud session).
+
+## Hub name + live count (2026-12-12, branch `hub-name-live`)
+- `js/main.js` reads the Friend's Night hub's `#name=…` on load into `chiclet_name` (same rules as the server: no `<>`, 14 chars), then tidies the address bar and keeps `?room=`.
+- `/live` answers `{"rooms":n,"players":m}` with CORS `*` (15 s cache per Worker instance), like the other games. Rooms are one Durable Object each, so each room reports its human head count to one `ChicletLive` object (`idFromName('live')`) when it changes and every minute while people are in it; reports older than 150 s stop counting. New class = migration `v2` in `wrangler.jsonc`, and `/live` is in `run_worker_first`. `server/server.js` has the same `/live` for local runs.
+- Checked: `node --check`, the `/live` counting with the Worker and both objects run in Node against mocks (join, second join, leave, stale, heartbeat, empty room), the `#name=` parsing. NOT checked: on Cloudflare (a preview build may refuse the new Durable Object migration; the real deploy on main applies it), in a real browser.
+- After it's live, add `"live": "/live"` to Chiclet in `friends_night/hub/games.json`.
