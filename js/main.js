@@ -231,7 +231,7 @@ function renderLobby() {
     const nm = esc(p.name);
     return seat(cls, SEAT_COLORS[p.char % SEAT_COLORS.length], esc(([...p.name][0] || '?').toUpperCase()), nm + (p.id === myId ? ' (you)' : ''), CAST[p.char].name + (p.id === m.host ? ' · host 👑' : ''));
   });
-  for (let i = m.players.length; i < want; i++) items.push(solo ? seat('bot', '#ffffff2a', '🤖', 'Bot', 'fills the seat') : seat('empty', 'transparent', '?', 'Free seat', 'a bot plays if nobody comes'));
+  for (let i = m.players.length; i < want; i++) items.push(solo ? seat('bot', '#ffffff2a', '🤖', 'Bot', 'fills the seat') : seat('empty', 'transparent', '?', 'Free seat', 'waiting for a friend'));
   $('plist').innerHTML = items.join('');
   const sel = Object.entries(SETTINGS).map(([k, s]) => `<label>${{ matchTime: 'Match time', callAfter: 'Call button after', map: 'Map', players: 'Players' }[k]}
     <select data-k="${k}" ${host ? '' : 'disabled'}>${s.options.map((o) => `<option value="${o}" ${o === m.s[k] ? 'selected' : ''}>${s.label(o)}</option>`).join('')}</select></label>`).join('');
