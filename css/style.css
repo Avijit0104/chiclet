@@ -293,3 +293,23 @@ input, select { font: inherit; }
 /* bigger logo on the start page */
 .brand .logo.bouncy { font-size: 60px; }
 @container app (max-height: 460px) { .brand .logo.bouncy { font-size: 46px; } }
+
+/* ================= bigger, clearer HUD on phones (2026-12-14) =================
+   Bigger clock, hints, scoreboard and feed, and a little face for each kid on the scoreboard
+   (their skin, black hair on top, a ring in their outfit colour). Kept last so it wins over the blocks above. */
+#clock { font-size: 30px; padding: 3px 18px; }
+#sub { font-size: 16px; padding: 3px 12px; }
+#board { font-size: 14px; min-width: 150px; padding: 7px 10px; border-radius: 14px; }
+#board div { padding: 2px 0; align-items: center; }
+#board span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+#board b { font-size: 1.08em; }
+.face { display: inline-block; width: 15px; height: 15px; border-radius: 50%; flex: none;
+  background: linear-gradient(180deg, var(--hr) 0 36%, var(--sk) 36%); box-shadow: 0 0 0 2px var(--ot), 0 1px 3px #000a; }
+#feed { font-size: 15px; } #feed div { padding: 4px 10px; }
+#arrow span { font-size: 13px; }
+.hudcredit { font-size: 11px; }
+@container app (max-height: 460px) {
+  #board { font-size: 13px; min-width: 136px; padding: 6px 8px; } .face { width: 13px; height: 13px; }
+  #clock { font-size: 26px; } #sub { font-size: 14px; } #feed { font-size: 14px; }
+}
+@container app (max-width: 520px) { #board { font-size: 12px; min-width: 120px; } }

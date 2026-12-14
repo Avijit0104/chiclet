@@ -5,6 +5,7 @@ import { C, PHASE, F, MAPS, collide, hideSpots, stepStamina, maxSpeed, finalScor
 import { CAST } from './shared/cast.js';
 import { Kid } from './kids.js';
 import { World } from './world.js';
+import { Fx } from './fx.js';
 import { sfx, buzz } from './audio.js';
 import { view } from './orient.js';
 
@@ -61,6 +62,10 @@ export class Game {
     this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.04; this.ring.renderOrder = 2;
     scene.add(this.ring);
     this.fx = []; // particles
+    this.efx = new Fx(scene, quality); // dust, stars, rings
+    this.dustCol = this.M.night ? 0x7d7360 : 0xcfb487;
+    this.fovKick = 0; this.meSprint = false;
+    this.bufSize = new THREE.Vector2();
     const me = this.ents.get(myId);
     this.me = { x: 0, z: 0, ry: 0, stam: C.STAM_MAX, stamT: 0, tired: false, spr: false, dashT: 0, dashCd: 0, vx: 0, vz: 0, sp: 0 };
     this.sendT = 0;
@@ -127,21 +132,23 @@ export class Game {
       case 'catch': {
         const A = this.ents.get(ev.a), B = this.ents.get(ev.b);
         if (A) A.kid.play('jab', true, 1.6);
-        if (B) { B.kid.play('hit', false, 1.3); this.burst(B.x, B.z, 0xffd23f); }
+        if (B) { B.kid.play('hit', false, 1.3); this.efx.stars(B.x, B.z, 0xffd23f); }
         if (ev.b === me) { this.banner('Caught!', `You're the Chiclet now — ${this.name(ev.a)} got you`, 2.2); sfx.caught(); buzz([60, 40, 120]); this.shake = 0.5; }
         else if (ev.a === me) { this.banner('Caught ' + this.name(ev.b) + '!', '+' + C.PTS_CATCH + ' points', 1.8); sfx.catch(); buzz(50); }
         else { this.feed(`${this.name(ev.a)} caught ${this.name(ev.b)}`); if (this.near(ev.b, 14)) sfx.catch(); }
         break;
       }
-      case 'found':
+      case 'found': {
+        const B = this.ents.get(ev.b); if (B) this.efx.puff(B.x, B.z, 0xe2bf5f, 1.4);
         if (ev.b === me) this.feed('Found in the hay!');
         else if (ev.a === me) this.feed('You found ' + this.name(ev.b) + ' in the hay!');
         else this.feed(`${this.name(ev.a)} found ${this.name(ev.b)} in the hay`);
         sfx.found();
         break;
+      }
       case 'call': {
         const E = this.ents.get(ev.id);
-        if (E) E.kid.play('shout', true, 1.2);
+        if (E) { E.kid.play('shout', true, 1.2); this.efx.ring(E.x, E.z, 0xff3b1f, { r0: 0.8, r1: 6, life: 0.9 }); this.efx.stars(E.x, E.z, 0xff6b3d); }
         if (ev.id === me) this.banner('CHICLET!', 'Now run! Everyone must touch you', 2.2);
         else this.banner('CHICLET!', `Run and touch ${this.name(ev.id)}! The last one is next`, 2.4);
         sfx.call(); buzz([100, 60, 100]); this.shake = 0.6;
@@ -191,14 +198,7 @@ export class Game {
     setTimeout(() => d.remove(), 4000);
   }
 
-  burst(x, z, color) {
-    const n = 14, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), v = [];
-    for (let i = 0; i < n; i++) { p.set([x, 1.1, z], i * 3); const a = Math.random() * 6.28, s = 2 + Math.random() * 3; v.push([Math.cos(a) * s, 2 + Math.random() * 3, Math.sin(a) * s]); }
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size: 0.22, transparent: true, depthWrite: false }));
-    this.scene.add(pts);
-    this.fx.push({ pts, v, t: 0 });
-  }
+  burst(x, z, color) { this.efx.stars(x, z, color); }
 
   // ------------------------------------------------------------------ per frame
   frame(dt) {
@@ -242,6 +242,7 @@ export class Game {
       if (Math.hypot(vx, vz) > 0.3) M.ry = lerpA(M.ry, Math.atan2(vx, vz), Math.min(1, dt * 14));
     } else { M.vx = M.vz = 0; }
     M.sp = Math.hypot(M.vx, M.vz);
+    this.meSprint = spr && M.sp > 3;
     // gentle camera follow while running forwards (unless the player is turning it by hand)
     if (this.input.look || this.input.drag) this.lastLook = this.t;
     if (moving && this.t - this.lastLook > 1.2 && mv.z > 0.3) this.input.yaw = lerpA(this.input.yaw, M.ry + Math.PI, Math.min(1, dt * 0.9 * mv.mag));
@@ -281,6 +282,11 @@ export class Game {
       const isC = !!(e.f & F.CHIC);
       const ended = this.phase === PHASE.END;
       const rank = ended ? this.rankOf(e.id) : 9;
+      // sprinting kids kick up dust (only near the camera, fewer on low graphics)
+      if (playing && e.sprint && e.sp > 3.5 && !hidden) {
+        e.dustT = (e.dustT || 0) - dt;
+        if (e.dustT <= 0 && Math.hypot(e.x - this.camera.position.x, e.z - this.camera.position.z) < 22) { e.dustT = this.efx.lite ? 0.16 : 0.08; this.efx.dust(e.x, e.z, e.ry, this.dustCol); }
+      }
       kid.update(dt, { speed: playing ? e.sp : 0, sprint: e.sprint, glow: isC ? 1 : 0, t: this.t, dance: ended && rank < 3, talk: ended && rank >= 3 });
       // labels
       let mode = e.id === this.myId ? 'me' : 'other', extra = '';
@@ -291,7 +297,8 @@ export class Game {
       const camD = Math.hypot(e.x - this.camera.position.x, e.z - this.camera.position.z);
       e.label.visible = !hidden && (e.id !== this.myId || isC) && camD > 3;
     }
-    this.world.update(this.t, occupied);
+    this.world.update(this.t, occupied, this.camera.position);
+    this.efx.update(dt);
     // the Chiclet's ground ring
     const ce = this.ents.get(chic);
     this.ring.visible = !!ce && !(ce.f & F.HIDDEN);
@@ -331,10 +338,10 @@ export class Game {
 
   updateCamera(dt, me, myF) {
     const cam = this.camera;
-    let tx = this.me.x, tz = this.me.z, ty = 1.25;
+    let tx = this.me.x, tz = this.me.z, ty = 1.15;
     if (myF & F.HIDDEN && me) { tx = me.x; tz = me.z; ty = 1.6; }
     const yaw = this.input.yaw, pitch = this.input.pitch;
-    const dist = myF & F.HIDDEN ? 6.5 : 5.4;
+    const dist = myF & F.HIDDEN ? 5.8 : 4.4; // close enough to see the kids' faces and clothes
     const want = new THREE.Vector3(tx + Math.sin(yaw) * Math.cos(pitch) * dist, ty + Math.sin(pitch) * dist + 0.3, tz + Math.cos(yaw) * Math.cos(pitch) * dist);
     if (this.phase === PHASE.END) { // a slow circle round the field to end the match
       const a = this.t * 0.15;
@@ -345,6 +352,11 @@ export class Game {
     cam.position.copy(this.camPos);
     if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt); const s = this.shake * 0.25; cam.position.x += (Math.random() - 0.5) * s; cam.position.y += (Math.random() - 0.5) * s; }
     cam.lookAt(tx, ty + 0.15, tz);
+    // the view widens a little while you sprint, so running feels fast
+    this.fovKick += ((this.meSprint && this.phase !== PHASE.END ? 1 : 0) - this.fovKick) * Math.min(1, dt * 4);
+    const fov = (view.w / view.h < 1 ? 75 : 60) + this.fovKick * 6;
+    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    this.efx.setScreen(this.renderer.getDrawingBufferSize(this.bufSize).y, cam.fov);
   }
 
   updateHud(dt, me, myF, chic) {
@@ -435,7 +447,7 @@ export class Game {
     if (this.boardT > 0) return;
     this.boardT = 10;
     const rows = [...this.ents.values()].map((e) => ({ e, s: this.liveScore(e.id) })).sort((a, b) => b.s - a.s);
-    $('board').innerHTML = rows.map(({ e, s }, i) => `<div class="${e.id === this.myId ? 'me' : ''} ${e.id === chic ? 'chic' : ''}"><span>${i + 1}. ${e.id === this.myId ? 'You' : esc(e.name)}</span><b>${s}</b></div>`).join('');
+    $('board').innerHTML = rows.map(({ e, s }, i) => `<div class="${e.id === this.myId ? 'me' : ''} ${e.id === chic ? 'chic' : ''}"><span>${i + 1}. ${face(e.char)}${e.id === this.myId ? 'You' : esc(e.name)}</span><b>${s}</b></div>`).join('');
   }
 
   minimap(chic, myF) {
@@ -473,10 +485,19 @@ export class Game {
     this.ents.clear();
     for (const f of this.fx) this.scene.remove(f.pts);
     this.scene.remove(this.ring);
+    this.efx.dispose();
     this.world.dispose();
     this.bannerEl.classList.remove('show');
     this.feedEl.innerHTML = '';
   }
+}
+
+// a tiny face for the scoreboard: the kid's skin, hair on top and their outfit colour round it
+export function face(ci) {
+  const c = CAST[ci]; if (!c) return '';
+  const p = c.pieces || {}, main = p.Frock || p.Kameez || p['girl.Kameez'] || p.Tee || [0x888888];
+  const h = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+  return `<i class="face" style="--sk:${h(c.skin)};--hr:${h((c.hairdo && c.hairdo.color) || 0x1f1714)};--ot:${h(main[0])}"></i>`;
 }
 
 export function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
