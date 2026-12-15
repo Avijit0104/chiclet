@@ -235,6 +235,7 @@ function scalpMap(body, H) {
 
 // a flat strip along points P (with outward normals N), width w(t) and thickness th(t), pointed at the end
 function strip(out, P, N, w, th, bones, shadeAt) {
+  // shadeAt(t, s, n): t along the strip, s = how much this point faces outwards (-1..1), n = scalp normal
   const seg = 6, start = out.pos.length / 3;
   for (let k = 0; k < P.length; k++) {
     const t = k / (P.length - 1);
@@ -248,7 +249,7 @@ function strip(out, P, N, w, th, bones, shadeAt) {
       out.pos.push(...add(P[k], add(mul(B, cs * W), mul(n, sn * D))));
       out.nor.push(...norm(add(mul(B, cs / W), mul(n, sn / D * 0.6 + 0.4 / D))));
       out.si.push(b[0][0], b[1] ? b[1][0] : 0, 0, 0); out.sw.push(b[0][1], b[1] ? b[1][1] : 0, 0, 0);
-      out.shade.push(shadeAt ? shadeAt(t, sn) : 1);
+      out.shade.push(shadeAt ? shadeAt(t, sn, N[k]) : 1);
     }
   }
   for (let k = 0; k + 1 < P.length; k++) for (let j = 0; j < seg; j++) {
@@ -271,7 +272,7 @@ function scalpLock(out, S, a0, e0, a1, e1, o, bones) {
   if (o.tipOut) { const k = P.length - 1; P[k] = add(P[k], mul(N[k], o.tipOut)); P[k - 1] = add(P[k - 1], mul(N[k - 1], o.tipOut * 0.4)); }
   if (o.tipDown) { const k = P.length - 1; P[k] = add(P[k], [0, -o.tipDown, 0]); P[k - 1] = add(P[k - 1], [0, -o.tipDown * 0.35, 0]); }
   strip(out, P, N, (t) => o.w * Math.pow(1 - t, 0.75) * (0.75 + 0.25 * Math.sin(Math.PI * Math.min(1, t * 1.5))),
-    (t) => o.th * (1 - 0.7 * t), bones, (t, sn) => (o.tone || 1) * (0.8 + 2.6 * Math.pow(Math.max(0, sn), 2) * Math.exp(-Math.pow((t - (o.shine || 0.3)) / 0.13, 2))));
+    (t) => o.th * (1 - 0.7 * t), bones, (t, sn, n) => (o.tone || 1) * (0.8 + 2.4 * Math.pow(Math.max(0, sn), 2) * Math.exp(-Math.pow((n[1] - 0.62) / 0.13, 2)) * (1 - t * 0.5)));
   return P;
 }
 
@@ -298,7 +299,7 @@ function boyLocks(out, S, H, style, bones) {
   const e = H.eye[1], u = H.up;
   // where the tips end: over the forehead (low for a fringe, high for a lifted front), above the ears, and
   // tapered short at the back of the neck
-  const frontY = e + u * (style.fringe ? 0.32 : 0.6);
+  const frontY = e + u * (style.fringe ? 0.42 : 0.6);
   const tipY = (az) => {
     const a = Math.abs(az) / Math.PI;
     if (a < 0.45) return lerp(frontY, e + u * 0.2, smooth(a / 0.45));
@@ -313,13 +314,13 @@ function boyLocks(out, S, H, style, bones) {
       const az1 = side * s * Math.PI * 0.98;
       const fr = Math.max(0, Math.cos(az1));
       const jit = Math.sin(k * 2.7 + layer * 1.3);
-      const el1 = S.elAt(az1, tipY(az1) + (jit * 0.05 - layer * 0.07) * u);
+      const el1 = S.elAt(az1, tipY(az1) + (jit * (fr > 0.7 && style.fringe ? 0.1 : 0.05) - layer * 0.07) * u);
       // roots near the top; with a side parting they all start from one side and sweep across
       const az0 = part ? lerp(az1, part * Math.PI * 0.12, 0.6 * fr) : az1 * 0.8 + side * 0.18;
       const el0 = 1.28 - layer * 0.12;
       const front = fr > 0.7;
       scalpLock(out, S, az0, el0, az1, el1, {
-        w: u * (front ? 0.17 : 0.14) * (layer ? 0.85 : 1), th: u * 0.045,
+        w: u * (front ? (style.fringe ? 0.13 : 0.17) : 0.14) * (layer ? 0.85 : 1), th: u * 0.045,
         lift: u * (0.05 + 0.07 * fr * fr) * (layer ? 1.2 : 1), bulge: u * 0.03 * fr, ease: true,
         tipOut: style.tuft && front ? u * 0.2 : 0, tipDown: style.fringe && front ? u * 0.05 : 0,
         tone: 0.92 + 0.12 * jit,
