@@ -261,18 +261,31 @@ function strip(out, P, N, w, th, bones, shadeAt) {
 // a lock lying on the scalp from (az0, el0) to (az1, el1); lift is how far it stands off the skin
 function scalpLock(out, S, a0, e0, a1, e1, o, bones) {
   const n = o.n || 9, P = [], N = [];
+  // the path: straight from (a0, e0) to (a1, e1) in angles, or through o.via ([[az, el], ...]) on the way
+  const W = [[a0, e0], ...(o.via || []), [a1, e1]];
+  const L = []; let tot = 0;
+  for (let i = 1; i < W.length; i++) { tot += Math.hypot(W[i][0] - W[i - 1][0], W[i][1] - W[i - 1][1]); L.push(tot); }
+  const along = (t) => {
+    if (W.length === 2) return [lerp(a0, a1, t), lerp(e0, e1, o.ease ? 1 - (1 - t) * (1 - t) : t)];
+    const d = t * tot; let i = 0;
+    while (i < L.length - 1 && L[i] < d) i++;
+    const s0 = i ? L[i - 1] : 0, f = (d - s0) / Math.max(1e-6, L[i] - s0);
+    return [lerp(W[i][0], W[i + 1][0], f), lerp(W[i][1], W[i + 1][1], f)];
+  };
   for (let k = 0; k <= n; k++) {
     const t = k / n;
-    // ease the path: it leaves the root steeply and lies down towards the tip
-    const az = lerp(a0, a1, t), el = lerp(e0, e1, o.ease ? 1 - (1 - t) * (1 - t) : t);
+    const [az, el] = along(t);
     const lift = o.lift * (1 - 0.55 * t) + (o.bulge || 0) * Math.sin(Math.PI * t);
     P.push(S.at(az, el, lift)); N.push(S.dir(az, el));
   }
+  // smooth the corners of a path with waypoints
+  if (W.length > 2) for (let it = 0; it < 2; it++) for (let k = 1; k < P.length - 1; k++) P[k] = mul(add(add(P[k - 1], P[k + 1]), mul(P[k], 2)), 0.25);
   // the tip can curl away from the head (a lifted front) or drop (a fringe)
   if (o.tipOut) { const k = P.length - 1; P[k] = add(P[k], mul(N[k], o.tipOut)); P[k - 1] = add(P[k - 1], mul(N[k - 1], o.tipOut * 0.4)); }
   if (o.tipDown) { const k = P.length - 1; P[k] = add(P[k], [0, -o.tipDown, 0]); P[k - 1] = add(P[k - 1], [0, -o.tipDown * 0.35, 0]); }
-  strip(out, P, N, (t) => o.w * Math.pow(1 - t, 0.75) * (0.75 + 0.25 * Math.sin(Math.PI * Math.min(1, t * 1.5))),
-    (t) => o.th * (1 - 0.7 * t), bones, (t, sn, n) => (o.tone || 1) * (0.8 + 2.4 * Math.pow(Math.max(0, sn), 2) * Math.exp(-Math.pow((n[1] - 0.62) / 0.13, 2)) * (1 - t * 0.5)));
+  const root = o.rootTaper ? (t) => 0.35 + 0.65 * smooth(Math.min(1, t / o.rootTaper)) : () => 1;
+  strip(out, P, N, (t) => o.w * root(t) * Math.pow(1 - t, 0.75) * (0.75 + 0.25 * Math.sin(Math.PI * Math.min(1, t * 1.5))),
+    (t) => o.th * (1 - 0.7 * t), bones, (t, sn, nn) => (o.tone || 1) * (0.8 + 2.4 * Math.pow(Math.max(0, sn), 2) * Math.exp(-Math.pow((nn[1] - 0.62) / 0.13, 2)) * (1 - t * 0.5)));
   return P;
 }
 
@@ -342,26 +355,31 @@ function boyLocks(out, S, H, style, bones) {
 function girlLocks(out, S, H, style, bones) {
   const e = H.eye[1], u = H.up;
   // where the hair is gathered: behind the ears (two plaits), at the nape (one plait) or high at the back (pony)
-  const gather = (side) => style.plaits === 2 ? [side * Math.PI * 0.7, S.elAt(side * Math.PI * 0.7, e - u * 0.15)]
-    : style.pony ? [side * Math.PI * 0.97, S.elAt(Math.PI, e + u * 0.45)]
+  const gather = (side) => style.plaits === 2 ? [side * Math.PI * 0.72, S.elAt(side * Math.PI * 0.72, e - u * 0.15)]
+    : style.pony ? [side * Math.PI * 0.96, S.elAt(Math.PI, e + u * 0.45)]
       : [side * Math.PI * 0.95, S.elAt(Math.PI, e - u * 0.35)];
+  const hairY = e + u * 0.6; // the front hairline at the parting
   for (const side of [-1, 1]) {
-    const N = 11;
-    for (let k = 0; k < N; k++) {
-      const t = k / (N - 1); // along the parting, forehead to crown
-      const a0 = side * 0.06, el0 = lerp(S.elAt(0.06, e + u * 0.58), 1.42, t);
-      const [ga, ge] = gather(side);
-      // front locks go round over the temple and ear; later ones go more straight back
-      const sweep = (1 - t);
-      const a1 = lerp(ga, side * Math.PI * 0.62, sweep * 0.3), e1 = lerp(ge, ge + 0.05, sweep);
-      scalpLock(out, S, a0 + side * 0.04 * t, el0, a1, e1, {
-        w: u * 0.2, th: u * 0.04, lift: u * 0.05, bulge: u * (0.02 + 0.03 * sweep), n: 12, tone: 0.95 + 0.1 * Math.sin(k * 2.1),
+    const [ga, ge] = gather(side);
+    // the front: from the middle parting, along the forehead to the temple, then back over the ear
+    for (let k = 0; k < 4; k++) {
+      const t = k / 3;
+      const a0 = side * 0.05, el0 = S.elAt(0.05, hairY - k * u * 0.02) + t * 0.25;
+      const temple = [side * (0.42 + 0.05 * t) * Math.PI, S.elAt(side * 0.45 * Math.PI, e + u * (0.28 + 0.12 * t))];
+      const ear = [side * 0.62 * Math.PI, S.elAt(side * 0.62 * Math.PI, e + u * (0.15 + 0.1 * t))];
+      scalpLock(out, S, a0, el0, ga, ge, { via: [temple, ear], w: u * 0.2, th: u * 0.04, lift: u * 0.05, bulge: u * 0.02, n: 16, rootTaper: 0.12, tone: 1 + 0.06 * (k % 2) }, bones);
+    }
+    // the top: from further back along the parting, straight back to where it is gathered
+    for (let k = 0; k < 7; k++) {
+      const t = (k + 1) / 7;
+      const a0 = side * 0.05, el0 = lerp(S.elAt(0.05, hairY) + 0.3, 1.45, t);
+      scalpLock(out, S, a0, el0, lerp(ga, side * Math.PI * 0.75, 0.3 * (1 - t)), ge, {
+        w: u * 0.21, th: u * 0.04, lift: u * 0.05, bulge: u * 0.03, n: 12, rootTaper: 0.1, tone: 0.95 + 0.1 * Math.sin(k * 2.1),
       }, bones);
     }
     // the back of the head
     for (let k = 0; k < 4; k++) {
       const a0 = side * (Math.PI * (0.55 + k * 0.12)), el0 = 1.2 - k * 0.12;
-      const [ga, ge] = gather(side);
       scalpLock(out, S, a0, el0, lerp(ga, a0, 0.2), ge - 0.05, { w: u * 0.24, th: u * 0.045, lift: u * 0.055, bulge: u * 0.03, n: 10 }, bones);
     }
     if (!style.noStrands) faceStrand(out, S, H, side, bones);
