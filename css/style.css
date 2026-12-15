@@ -174,7 +174,7 @@ input, select { font: inherit; }
 .fx i:nth-child(12) { left: 85%; --d: 19s; --w: -4s; --c: #ff9f1c; --s: .9; }
 .fx i:nth-child(13) { left: 91%; --d: 16s; --w: -13s; --c: #ff5d8f; --s: .75; }
 .fx i:nth-child(14) { left: 97%; --d: 18s; --w: -7s; --c: #4cc9f0; --s: 1; }
-@media (prefers-reduced-motion: reduce) { .fx, .logo.bouncy span, .btn.play::after, .btn.huge { animation: none !important; } .fx { display: none; } }
+@media (prefers-reduced-motion: reduce) { .fx, .logo.bouncy span, .btn.play::after, .btn.huge, .openbadge { animation: none !important; } .fx { display: none; } .opensw .track, .opensw .track::after { transition: none; } }
 
 /* the two cards: 1 who are you, 2 let's play */
 .card { width: min(310px, 40%); background: linear-gradient(180deg, var(--card1), var(--card2)); border: 2px solid #ffffff2e;
@@ -247,6 +247,19 @@ input, select { font: inherit; }
 .wait::after { content: '...'; display: inline-block; width: 0; overflow: hidden; vertical-align: bottom; animation: dots 1.4s steps(4) infinite; }
 @keyframes dots { to { width: 1.1em; } }
 #lobby .credit { text-align: center; }
+/* host's "Let anyone join" switch (lists the room on the Friend's Night hub) and the badge the others see */
+.opensw { position: relative; display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 4px 8px; border-radius: 12px; background: #ffffff14; cursor: pointer; }
+.opensw input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.opensw .track { position: relative; width: 42px; height: 24px; flex: none; border-radius: 999px; background: #ffffff33; box-shadow: inset 0 2px 3px #0006; transition: background .2s; }
+.opensw .track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 2px 3px #0007;
+  transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.opensw input:checked + .track { background: linear-gradient(180deg, #8dff6e, #2fc94a); }
+.opensw input:checked + .track::after { transform: translateX(18px); }
+.opensw input:focus-visible + .track { outline: 2px solid var(--hi); outline-offset: 2px; }
+.otxt { display: flex; flex-direction: column; min-width: 0; text-align: left; font-weight: 800; font-size: 13px; line-height: 1.15; }
+#roomhead .otxt small { font-size: 11px; font-weight: 600; letter-spacing: 0; opacity: .65; }
+.openbadge { align-self: center; background: #2fc94a33; border: 2px solid #8dff6e88; color: #d9ffcf; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 3px 12px;
+  animation: seat .5s cubic-bezier(.3, 1.6, .5, 1); }
 #app { --hi: #ffd23f; --ink: #2b1640; --card1: #2c1b52eb; --card2: #1a1030eb; --f1: #8a6bff; --f2: #5a3be0; --f3: #2e1a8a; --tile: #ffe9a8; --tile2: #c98a1c; --l1: #ffd23f; --l2: #ff7aa8; --l3: #6fd6ff; --l4: #9cf06b; --l5: #ffb347; --l6: #d49bff; --l7: #ffd23f; --l8: #ff7aa8; --l9: #6fd6ff; }
 /* chiclets: little candy-coated gum pieces float up the screen */
 .fx i { bottom: -30px; width: calc(22px * var(--s)); height: calc(14px * var(--s)); border-radius: 7px; background: var(--c); opacity: .55;

@@ -1,10 +1,10 @@
 // Chiclet on Cloudflare Workers (free plan). Static files are served from the assets; /ws goes to one
 // Durable Object per room (named by its code), which runs the same Room code as server/server.js.
 // The object stays awake only while a room has people in it: an empty room stops its timer and closes.
-// /live tells the Friend's Night hub how many people are playing: each room reports its head count to one
-// small ChicletLive object, which adds them up.
+// /live tells the Friend's Night hub how many people are playing, and which waiting rooms anyone may join
+// ("Let anyone join" in the lobby): each room reports to one small ChicletLive object, which adds them up.
 import { DurableObject } from 'cloudflare:workers';
-import { Room, makeCode } from './js/shared/room.js';
+import { Room, makeCode, listOpen } from './js/shared/room.js';
 
 const LIVE_HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
 const LIVE_BEAT_MS = 60_000;   // a room with people in it reports its head count at least this often
@@ -21,7 +21,7 @@ export default {
         try {
           const r = await env.LIVE.get(env.LIVE.idFromName('live')).fetch('https://live/count');
           liveCache = { at: Date.now(), body: await r.text() };
-        } catch { liveCache = { at: Date.now(), body: '{"rooms":0,"players":0}' }; }
+        } catch { liveCache = { at: Date.now(), body: '{"rooms":0,"players":0,"open":[]}' }; }
       }
       return new Response(liveCache.body, { headers: LIVE_HEADERS });
     }
@@ -76,13 +76,17 @@ export class ChicletRoom extends DurableObject {
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
-  // Tell ChicletLive how many people are in this room, when it changes (or every minute, so it isn't dropped).
+  // Tell ChicletLive about this room (head count, open switch, host, lobby or playing) as soon as any of it
+  // changes, e.g. the match starts, the room fills or the host turns "Let anyone join" off, and every minute
+  // while people are in it, so it isn't dropped.
   report(beat = false) {
-    const players = this.room ? this.room.humans().length : 0;
-    if (!beat && players === this.reported) return;
-    this.reported = players;
+    const info = this.room ? this.room.liveInfo() : { players: 0 };
+    const sig = JSON.stringify(info);
+    if (!beat && sig === this.reported) return;
+    this.reported = sig;
     const live = this.env.LIVE.get(this.env.LIVE.idFromName('live'));
-    this.ctx.waitUntil(live.fetch('https://live/report', { method: 'POST', body: JSON.stringify({ room: this.code, players }) }).catch(() => {}));
+    const body = JSON.stringify({ room: this.code, t: Date.now(), ...info });
+    this.ctx.waitUntil(live.fetch('https://live/report', { method: 'POST', body }).catch(() => {}));
   }
 
   idleCheck() {
@@ -98,8 +102,9 @@ export class ChicletRoom extends DurableObject {
   }
 }
 
-// Adds up the rooms' head counts for /live. Each report is kept in storage with its time, so the count
-// survives this object being put to sleep; reports that stop coming in fall out after LIVE_STALE_MS.
+// Adds up the rooms' head counts for /live and lists the open waiting rooms. Each report is kept in storage
+// with its time, so it survives this object being put to sleep; reports that stop coming in fall out after
+// LIVE_STALE_MS.
 export class ChicletLive extends DurableObject {
   async fetch(request) {
     const now = Date.now();
@@ -108,18 +113,23 @@ export class ChicletLive extends DurableObject {
       try { m = await request.json(); } catch { /* ignore */ }
       const room = String(m.room || '');
       if (!/^[A-Z]{4}$/.test(room)) return new Response('Bad room', { status: 400 });
-      const players = Math.max(0, Math.min(64, Number(m.players) | 0));
-      if (players) await this.ctx.storage.put(room, { players, at: now });
-      else await this.ctx.storage.delete(room);
+      const num = (v, hi) => Math.max(0, Math.min(hi, Number(v) | 0));
+      const players = num(m.players, 64);
+      if (!players) { await this.ctx.storage.delete(room); return new Response('ok'); }
+      const t = Number(m.t) || 0;
+      const old = await this.ctx.storage.get(room);
+      if (old && t && old.t > t) return new Response('old'); // an older report that arrived late
+      await this.ctx.storage.put(room, { players, at: now, t, conn: num(m.conn, 64), open: m.open === true, lobby: m.lobby === true,
+        host: String(m.host || '').slice(0, 40), max: num(m.max, 64), born: Number(m.born) || 0 });
       return new Response('ok');
     }
     let rooms = 0, players = 0;
-    const stale = [];
+    const stale = [], all = [];
     for (const [room, v] of await this.ctx.storage.list()) {
       if (!v || now - v.at > LIVE_STALE_MS) stale.push(room);
-      else { rooms++; players += v.players; }
+      else { rooms++; players += v.players; all.push({ room, ...v }); }
     }
     if (stale.length) await this.ctx.storage.delete(stale.slice(0, 128));
-    return Response.json({ rooms, players });
+    return Response.json({ rooms, players, open: listOpen(all) });
   }
 }

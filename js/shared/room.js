@@ -24,6 +24,7 @@ export class Room {
     this.tickN = 0;
     this.results = null;
     this.created = now();
+    this.open = false;           // host's "Let anyone join": lists the waiting room on the Friend's Night hub
   }
 
   // ------------------------------------------------------------------ connections
@@ -55,6 +56,7 @@ export class Room {
       case 'act': return this.act(p, m.a);
       case 'char': if (this.phase === PHASE.LOBBY || this.phase === PHASE.END) { p.char = this.cleanChar(m.c); this.sendLobby(); } return;
       case 'set': if (p.id === this.hostId && this.phase === PHASE.LOBBY) { this.settings = cleanSettings({ ...this.settings, ...m.s }); this.sendLobby(); } return;
+      case 'open': if (p.id === this.hostId && (this.phase === PHASE.LOBBY || this.phase === PHASE.END)) { this.open = m.on === true; this.sendLobby(); } return;
       case 'start': if (p.id === this.hostId && this.phase === PHASE.LOBBY) this.start(); return;
       case 'again': if (p.id === this.hostId && this.phase === PHASE.END) this.toLobby(); return;
       case 'ping': c.send({ t: 'pong', c: m.c }); return;
@@ -105,10 +107,19 @@ export class Room {
 
   // ------------------------------------------------------------------ lobby
   lobbyMsg() {
-    return { t: 'lobby', code: this.code, host: this.hostId, phase: this.phase, s: this.settings,
+    return { t: 'lobby', code: this.code, host: this.hostId, phase: this.phase, s: this.settings, open: this.open,
       players: this.players.filter((p) => !p.bot || this.phase !== PHASE.LOBBY).map((p) => ({ id: p.id, name: p.name, char: p.char, bot: p.bot })) };
   }
   sendLobby() { this.broadcast(this.lobbyMsg()); }
+
+  // What this room tells the Friend's Night hub's /live (see listOpen below). players = humans, never bots.
+  liveInfo() {
+    const live = new Set([...this.conns.values()].map((c) => c.pid));
+    const humans = this.humans();
+    const host = this.byId(this.hostId);
+    return { players: humans.length, conn: humans.filter((p) => live.has(p.id)).length, open: this.open,
+      lobby: this.phase === PHASE.LOBBY, host: host && !host.bot ? host.name : '', max: C.MAX_PLAYERS, born: this.created };
+  }
 
   broadcast(m) { for (const [, c] of this.conns) if (c.pid) c.send(m); }
   sendTo(pid, m) { for (const [, c] of this.conns) if (c.pid === pid) c.send(m); }
@@ -448,6 +459,20 @@ export class Room {
 }
 
 function t0() { return Date.now(); }
+
+// The hub's list of rooms anyone may join: the host turned "Let anyone join" on, the room is still in its
+// lobby, has a free seat and someone connected. items: [{ room, ...liveInfo() }]. Newest rooms first, 8 at most.
+export function listOpen(items) {
+  return items
+    .filter((v) => v && v.open === true && v.lobby === true && /^[A-Z]{4}$/.test(v.room) && v.conn >= 1 && v.players >= 1 && v.players < v.max)
+    .sort((a, b) => (b.born || 0) - (a.born || 0))
+    .slice(0, 8)
+    .map((v) => ({ room: v.room, host: cleanHost(v.host), players: v.players, max: v.max }));
+}
+export function cleanHost(name) {
+  const s = String(name || '').replace(/[<>&"'`\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
+  return [...s].slice(0, 16).join('').trim() || 'Host'; // by characters, so an emoji is never cut in half
+}
 
 export function makeCode(taken) {
   const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ';

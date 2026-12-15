@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { Room, makeCode } from '../js/shared/room.js';
+import { Room, makeCode, listOpen } from '../js/shared/room.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 8080;
@@ -22,7 +22,8 @@ const server = http.createServer((req, res) => {
     let roomsLive = 0, players = 0;
     for (const r of rooms.values()) { const n = r.humans().length; if (n) { roomsLive++; players += n; } }
     res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
-    return res.end(JSON.stringify({ rooms: roomsLive, players }));
+    const open = listOpen([...rooms].map(([room, r]) => ({ room, ...r.liveInfo() })));
+    return res.end(JSON.stringify({ rooms: roomsLive, players, open }));
   }
   let rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
   if (rel.includes('..') || !PUBLIC.some((p) => (p.endsWith('/') ? rel.startsWith(p) : rel === p))) { res.writeHead(404); return res.end('Not found'); }

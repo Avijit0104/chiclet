@@ -240,11 +240,16 @@ function renderLobby() {
     const k = el.dataset.k, v = typeof SETTINGS[k].def === 'number' ? Number(el.value) : el.value;
     conn.send({ t: 'set', s: { [k]: v } });
   };
+  // "Let anyone join": only the host gets the switch; the others see a badge while it is on
+  $('openrow').classList.toggle('hide', solo || !host);
+  $('openchk').checked = !!m.open;
+  $('openbadge').classList.toggle('hide', solo || host || !m.open);
   $('start').classList.toggle('hide', !host);
   $('waithost').classList.toggle('hide', host);
   $('start').textContent = solo ? 'Start' : `Start (${m.players.length} ${m.players.length === 1 ? 'person' : 'people'} + bots)`;
 }
 $('start').onclick = () => { sfx.unlock(); conn && conn.send({ t: 'start' }); };
+$('openchk').onchange = () => { conn && conn.send({ t: 'open', on: $('openchk').checked }); };
 $('leave').onclick = () => leaveAll();
 $('copycode').onclick = async () => {
   try { await navigator.clipboard.writeText(lobby.code); $('copycode').textContent = 'Copied!'; } catch { $('copycode').textContent = lobby.code; }

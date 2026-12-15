@@ -96,6 +96,13 @@
           <button id="share" class="btn small friends">Share invite</button>
           <button id="copycode" class="btn small ghost">Copy code</button>
         </div>
+        <!-- host only: list this waiting room on the Friend's Night hub; everyone else sees the badge while it is on -->
+        <label id="openrow" class="opensw hide">
+          <input id="openchk" type="checkbox" role="switch">
+          <span class="track" aria-hidden="true"></span>
+          <span class="otxt">🌍 Let anyone join<small>Shows this room on Friends Night</small></span>
+        </label>
+        <div id="openbadge" class="openbadge hide">🌍 Open to anyone</div>
       </div>
       <div class="lhead"><h2 id="lobbytitle">Play with bots</h2><span id="pcount" class="count"></span></div>
       <ul id="plist"></ul>
