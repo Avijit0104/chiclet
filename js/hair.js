@@ -1,11 +1,14 @@
-// Hair made from the kid's own head, so it always fits the skull: a close cap cut from the scalp above a
-// hairline (front, sides, back), lifted off the skin, with a closed edge. Girls add plaits (two, or one at
-// the back), a ponytail, and ribbon bows. Pure arrays (no three.js), so it can be tested in Node.
+// Hair made from the kid's own head, so it always fits the skull: a thin dark cap cut from the scalp above a
+// hairline, and over it many locks (flat, tapered clumps that follow the scalp), which make the haircut and a
+// soft, broken hairline. Boys: short locks from the crown, short at the sides and back, with a fringe, a lifted
+// front or a side parting. Girls: a middle parting, hair combed over the ears to two plaits, one plait or a
+// ponytail, and a loose strand by each cheek. Pure arrays (no three.js), so it can be tested in Node.
 //
 // makeHair(body, style) -> [{ pos, nor, si, sw, idx, color, color2, pat, scale }, ...] in the body's bind space.
 //   body: { pos, nor, idx, si, sw (4 per vertex, already in the merged skeleton's bone numbers),
 //           bones (names, by number), eye: [x, y, z] (centre of the eyes) }
-//   style: { cap: 'crop' | 'girl', color, ribbon, plaits: 0 | 1 | 2, pony: bool, tuft: bool }
+//   style: { cap: 'crop' | 'girl', color, ribbon, plaits: 0 | 1 | 2, pony: bool, tuft: bool, fringe: bool,
+//            part: -1 | 1 (boys' side parting), locks: false (only the old cap, for a modelled hairstyle on top) }
 
 const v3 = (a, i) => [a[i * 3], a[i * 3 + 1], a[i * 3 + 2]];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -146,25 +149,6 @@ function cap(body, H, style) {
     idx.push(b, a, la, b, la, lb);
   }
   return { pos, nor, si, sw, idx, color: style.color, pat: 'hair', scale: 1 };
-}
-
-// a boy's fringe: a row of short locks along the front hairline, falling onto the forehead
-function fringe(out, body, H, style) {
-  const n = style.fringe ? 6 : 4, e = H.eye[1], u = H.up;
-  const front = e + u * (style.fringe ? 0.34 : 0.46);
-  const head = [[H.head, 1]];
-  for (let k = 0; k < n; k++) {
-    const s = (k + 0.5) / n * 2 - 1; // -1..1 across the forehead
-    const ang = s * 0.95;              // radians around the head
-    const x = H.cx + Math.sin(ang) * H.rx * 1.02;
-    const zf = Math.cos(ang) * H.rz * 1.04;
-    const y = front + u * 0.09 + Math.abs(s) * u * 0.06 - (k % 2) * u * 0.03;
-    const c = [x, y, H.cz + zf * H.f];
-    const outw = [Math.sin(ang), 0, Math.cos(ang) * H.f];
-    const dn = norm([Math.sin(ang) * 0.25 + (style.side || 0.25), -1, Math.cos(ang) * H.f * 0.35]);
-    const side = norm(cross(dn, outw));
-    blob(out, c, [side, dn, outw], [u * 0.17, u * 0.2, u * 0.08], head, 8, 5);
-  }
 }
 
 // ---------------------------------------------------------------------------------------- locks
