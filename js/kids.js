@@ -168,7 +168,8 @@ function shapeKid(c, ref, refBones, range, A) {
       A.uv.push(0, 0);
       A.si.push(part.si[i * 4], part.si[i * 4 + 1], part.si[i * 4 + 2], part.si[i * 4 + 3]);
       A.sw.push(part.sw[i * 4], part.sw[i * 4 + 1], part.sw[i * 4 + 2], part.sw[i * 4 + 3]);
-      A.col.push(ca.r, ca.g, ca.b); A.col2.push(ca.r, ca.g, ca.b); A.pat.push(0, 10);
+      const sh = part.shade ? part.shade[i] : 1;
+      A.col.push(ca.r * sh, ca.g * sh, ca.b * sh); A.col2.push(ca.r * sh, ca.g * sh, ca.b * sh); A.pat.push(0, 10);
     }
     for (const k of part.idx) A.idx.push(start + k);
   }

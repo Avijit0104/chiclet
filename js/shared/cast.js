@@ -38,7 +38,7 @@ export const CAST = [
     hairdo: { cap: 'crop', tuft: true, color: HAIR },
     pieces: { Tee: [0x2c6fb4, 0xdbe8f6, 'check', 10], Collar: [0x2c6fb4, 0xdbe8f6, 'check', 10], Trousers: [0x5a5048, 0, 'plain'], Sneakers: [0x4a3426, 0xd8c7b0, 'plain'] } },
   { name: 'Shona', base: 'girl', body: 'BodySkirt', hair: ['Hair_Long', HAIR], skin: 0xf8d9c6, brows: 0x140e0b, h: 1.34,
-    hairdo: { cap: 'girl', color: HAIR },
+    hairdo: { cap: 'girl', color: HAIR, locks: false },
     pieces: { Tee: [0xfff0a8, 0, 'plain'], Frock: [0xffcf1f, 0xff6f91, 'dots', 12] } },
 ];
 
