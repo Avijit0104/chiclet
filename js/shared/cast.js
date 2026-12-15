@@ -8,7 +8,7 @@
 // a half-sleeve checked shirt; girls in a frock with two plaits and ribbons, a salwar kameez with a dupatta and
 // one long plait, a school pinafore, a kurti and leggings with a ponytail, a frock and a bob. Black hair, skin
 // from fair to light wheatish.
-const HAIR = 0x2a1e18;
+const HAIR = 0x382920;
 export const CAST = [
   { name: 'Bablu', base: 'boy', body: 'Body', skin: 0xecc2a4, brows: 0x140e0b, h: 1.42,
     hairdo: { cap: 'crop', tuft: true, color: HAIR },

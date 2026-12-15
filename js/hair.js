@@ -321,7 +321,7 @@ function boyLocks(out, S, H, style, bones) {
       scalpLock(out, S, az0, el0, az1, el1, {
         w: u * (front ? 0.17 : 0.14) * (layer ? 0.85 : 1), th: u * 0.045,
         lift: u * (0.05 + 0.07 * fr * fr) * (layer ? 1.2 : 1), bulge: u * 0.03 * fr, ease: true,
-        tipOut: style.tuft && front ? u * 0.12 : 0, tipDown: style.fringe && front ? u * 0.05 : 0,
+        tipOut: style.tuft && front ? u * 0.2 : 0, tipDown: style.fringe && front ? u * 0.05 : 0,
         tone: 0.92 + 0.12 * jit,
       }, bones);
     }
@@ -349,14 +349,14 @@ function girlLocks(out, S, H, style, bones) {
       const sweep = (1 - t);
       const a1 = lerp(ga, side * Math.PI * 0.55, sweep * 0.45), e1 = lerp(ge, ge - 0.1, sweep);
       scalpLock(out, S, a0 + side * 0.04 * t, el0, a1, e1, {
-        w: u * 0.24, th: u * 0.05, lift: u * 0.09, bulge: u * (0.06 + 0.06 * sweep), n: 12,
+        w: u * 0.24, th: u * 0.045, lift: u * 0.06, bulge: u * (0.03 + 0.04 * sweep), n: 12, tone: 0.95 + 0.1 * Math.sin(k * 2.1),
       }, bones);
     }
     // the back of the head
     for (let k = 0; k < 4; k++) {
       const a0 = side * (Math.PI * (0.55 + k * 0.12)), el0 = 1.2 - k * 0.12;
       const [ga, ge] = gather(side);
-      scalpLock(out, S, a0, el0, lerp(ga, a0, 0.2), ge - 0.05, { w: u * 0.24, th: u * 0.05, lift: u * 0.08, bulge: u * 0.05, n: 10 }, bones);
+      scalpLock(out, S, a0, el0, lerp(ga, a0, 0.2), ge - 0.05, { w: u * 0.24, th: u * 0.045, lift: u * 0.055, bulge: u * 0.03, n: 10 }, bones);
     }
     if (!style.noStrands) faceStrand(out, S, H, side, bones);
   }
