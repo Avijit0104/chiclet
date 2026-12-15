@@ -68,7 +68,7 @@ function cap(body, H, style) {
     sd[i] = p[1] - hairline(H, p, girl, style.fringe);
   }
   const pos = [], nor = [], si = [], sw = [], idx = [], base = [];
-  const thick = H.up * (girl ? 0.1 : 0.16);
+  const thick = H.up * (girl ? 0.1 : 0.09);
   // a vertex of the cap: a body vertex, or a point on a body edge (where the hairline cuts it)
   const lift = (p, nn) => {
     const h = Math.max(0, Math.min(1, (p[1] - H.eye[1]) / H.up));
@@ -271,7 +271,7 @@ function scalpLock(out, S, a0, e0, a1, e1, o, bones) {
   if (o.tipOut) { const k = P.length - 1; P[k] = add(P[k], mul(N[k], o.tipOut)); P[k - 1] = add(P[k - 1], mul(N[k - 1], o.tipOut * 0.4)); }
   if (o.tipDown) { const k = P.length - 1; P[k] = add(P[k], [0, -o.tipDown, 0]); P[k - 1] = add(P[k - 1], [0, -o.tipDown * 0.35, 0]); }
   strip(out, P, N, (t) => o.w * Math.pow(1 - t, 0.75) * (0.75 + 0.25 * Math.sin(Math.PI * Math.min(1, t * 1.5))),
-    (t) => o.th * (1 - 0.7 * t), bones, (t, sn) => 0.85 + 0.35 * Math.max(0, sn) * Math.sin(Math.PI * Math.min(1, t * 1.3)));
+    (t) => o.th * (1 - 0.7 * t), bones, (t, sn) => (o.tone || 1) * (0.7 + 0.9 * Math.max(0, sn) * Math.sin(Math.PI * Math.min(1, 0.2 + t * 1.2))));
   return P;
 }
 
@@ -296,31 +296,40 @@ function faceStrand(out, S, H, side, bones) {
 
 function boyLocks(out, S, H, style, bones) {
   const e = H.eye[1], u = H.up;
-  // front edge of the hair: a fringe falls lower; a lifted front sweeps up and back
-  const frontY = e + u * (style.fringe ? 0.3 : 0.5);
+  // where the tips end: over the forehead (low for a fringe, high for a lifted front), above the ears, and
+  // tapered short at the back of the neck
+  const frontY = e + u * (style.fringe ? 0.3 : 0.52);
+  const tipY = (az) => {
+    const a = Math.abs(az) / Math.PI;
+    if (a < 0.45) return lerp(frontY, e + u * 0.2, smooth(a / 0.45));
+    return lerp(e + u * 0.2, e - u * 0.42, smooth((a - 0.45) / 0.55));
+  };
+  const part = style.part || 0; // a side parting: -1 left, 1 right
   for (let layer = 0; layer < 2; layer++) {
-    const N = layer ? 14 : 18;
+    const N = layer ? 13 : 17;
     for (let k = 0; k < N; k++) {
-      const s = (k + 0.5 + layer * 0.5) / N; // 0..1 round the head, front first
+      const s = (k + 0.5 + layer * 0.5) / N;
       const side = k % 2 ? 1 : -1;
       const az1 = side * s * Math.PI * 0.98;
-      const fr = Math.max(0, Math.cos(az1));     // 1 at the front, 0 at the sides and back
-      // tips end a little below the cap's edge, so the hairline is broken and soft
-      const y = lerp(e - u * 0.5, frontY, fr * fr) + (Math.sin(k * 2.7) * 0.05 - layer * 0.08) * u;
-      const el1 = S.elAt(az1, y + (fr > 0.6 ? 0 : u * 0.1 * fr));
-      const az0 = az1 * 0.8 + side * 0.18, el0 = 1.3 - layer * 0.12;
-      const front = fr > 0.75;
+      const fr = Math.max(0, Math.cos(az1));
+      const jit = Math.sin(k * 2.7 + layer * 1.3);
+      const el1 = S.elAt(az1, tipY(az1) + (jit * 0.05 - layer * 0.07) * u);
+      // roots near the top; with a side parting they all start from one side and sweep across
+      const az0 = part ? lerp(az1, part * Math.PI * 0.12, 0.6 * fr) : az1 * 0.8 + side * 0.18;
+      const el0 = 1.28 - layer * 0.12;
+      const front = fr > 0.7;
       scalpLock(out, S, az0, el0, az1, el1, {
-        w: u * (front ? 0.2 : 0.17) * (layer ? 0.85 : 1), th: u * 0.07, lift: u * (0.11 + 0.08 * fr) * (layer ? 1.15 : 1),
-        bulge: u * 0.05 * fr, ease: true,
-        tipOut: style.tuft && front ? u * 0.14 : 0, tipDown: style.fringe && front ? u * 0.08 : 0,
+        w: u * (front ? 0.17 : 0.14) * (layer ? 0.85 : 1), th: u * 0.045,
+        lift: u * (0.05 + 0.07 * fr * fr) * (layer ? 1.2 : 1), bulge: u * 0.03 * fr, ease: true,
+        tipOut: style.tuft && front ? u * 0.12 : 0, tipDown: style.fringe && front ? u * 0.05 : 0,
+        tone: 0.92 + 0.12 * jit,
       }, bones);
     }
   }
-  // a few short spiky locks standing up from the crown (cowlick)
-  for (let k = 0; k < 5; k++) {
-    const az = Math.PI * 0.85 + (k - 2) * 0.32, el = 1.05 + (k % 2) * 0.12;
-    scalpLock(out, S, az, el + 0.15, az + 0.25 * (k - 2), el - 0.2, { w: u * 0.13, th: u * 0.05, lift: u * 0.14, tipOut: u * 0.07, n: 5 }, bones);
+  // a few short locks sticking up at the crown
+  for (let k = 0; k < 4; k++) {
+    const az = Math.PI * 0.8 + (k - 1.5) * 0.35, el = 1.1 + (k % 2) * 0.1;
+    scalpLock(out, S, az, el + 0.12, az + 0.2 * (k - 1.5), el - 0.18, { w: u * 0.1, th: u * 0.04, lift: u * 0.08, tipOut: u * 0.05, n: 5 }, bones);
   }
 }
 
