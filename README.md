@@ -4,6 +4,12 @@ A 3D village catching game for phones, based on the Bengali street game we playe
 
 *Created by Avijit Bose*
 
+**Play now:** https://chiclet.avibose000.workers.dev (also on the [Friend's Night](https://friends-night.avibose000.workers.dev) hub)
+
+| Title | Menu | In a round |
+|---|---|---|
+| ![Title screen](docs/screenshots/1-title.webp) | ![Menu with the kids](docs/screenshots/2-menu.webp) | ![Playing as the Chiclet](docs/screenshots/3-play.webp) |
+
 ## How to play
 - One kid is the **Chiclet** (glowing red). Touch someone and they become the next Chiclet. A new Chiclet counts for 2 s and can't catch back the kid who caught them for 3 s.
 - **RUN** sprints while your bar lasts. The Chiclet also has a short **DASH**.
