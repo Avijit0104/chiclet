@@ -46,9 +46,9 @@ export function headFrame(body) {
 }
 
 // how high the hair comes down at this point of the head (by the angle around it: 0 = front, 1 = back)
-function hairline(H, p, girl, fringe) {
+function hairline(H, p, girl, fringe, raise = 0) {
   const a = Math.abs(Math.atan2(p[0] - H.cx, (p[2] - H.cz) * H.f)) / Math.PI;
-  const e = H.eye[1], u = H.up;
+  const e = H.eye[1] + raise * H.up, u = H.up;
   const front = e + u * (girl ? 0.5 : fringe ? 0.36 : 0.56);
   const side = e + u * (girl ? 0.12 : 0.22);
   const back = e - u * (girl ? 0.62 : 0.55);
@@ -65,7 +65,7 @@ function cap(body, H, style) {
     if (H.dom[i] !== H.head) continue;
     const p = v3(body.pos, i);
     if (Math.abs(p[0] - H.cx) > H.rx * 1.02 && p[1] < H.eye[1] + H.up * 0.45) continue;
-    sd[i] = p[1] - hairline(H, p, girl, style.fringe);
+    sd[i] = p[1] - hairline(H, p, girl, style.fringe, style.locks === false ? 0 : 0.07);
   }
   const pos = [], nor = [], si = [], sw = [], idx = [], base = [];
   const thick = H.up * (style.locks === false ? (girl ? 0.1 : 0.16) : 0.04); // under the locks, just a dark base
@@ -327,6 +327,11 @@ function boyLocks(out, S, H, style, bones) {
       }, bones);
     }
   }
+  // the middle of the front
+  scalpLock(out, S, 0.05, 1.3, 0, S.elAt(0, frontY + (style.fringe ? -0.03 : 0.02) * u), {
+    w: u * 0.17, th: u * 0.045, lift: u * 0.12, bulge: u * 0.03, ease: true,
+    tipOut: style.tuft ? u * 0.2 : 0, tipDown: style.fringe ? u * 0.05 : 0, tone: 1.05,
+  }, bones);
   // a few short locks sticking up at the crown
   for (let k = 0; k < 4; k++) {
     const az = Math.PI * 0.8 + (k - 1.5) * 0.35, el = 1.1 + (k % 2) * 0.1;
@@ -348,9 +353,9 @@ function girlLocks(out, S, H, style, bones) {
       const [ga, ge] = gather(side);
       // front locks go round over the temple and ear; later ones go more straight back
       const sweep = (1 - t);
-      const a1 = lerp(ga, side * Math.PI * 0.55, sweep * 0.45), e1 = lerp(ge, ge - 0.1, sweep);
+      const a1 = lerp(ga, side * Math.PI * 0.62, sweep * 0.3), e1 = lerp(ge, ge + 0.05, sweep);
       scalpLock(out, S, a0 + side * 0.04 * t, el0, a1, e1, {
-        w: u * 0.24, th: u * 0.045, lift: u * 0.06, bulge: u * (0.03 + 0.04 * sweep), n: 12, tone: 0.95 + 0.1 * Math.sin(k * 2.1),
+        w: u * 0.2, th: u * 0.04, lift: u * 0.05, bulge: u * (0.02 + 0.03 * sweep), n: 12, tone: 0.95 + 0.1 * Math.sin(k * 2.1),
       }, bones);
     }
     // the back of the head
