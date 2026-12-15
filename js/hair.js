@@ -68,7 +68,7 @@ function cap(body, H, style) {
     sd[i] = p[1] - hairline(H, p, girl, style.fringe);
   }
   const pos = [], nor = [], si = [], sw = [], idx = [], base = [];
-  const thick = H.up * (girl ? 0.1 : 0.09);
+  const thick = H.up * (style.locks === false ? (girl ? 0.1 : 0.16) : 0.04); // under the locks, just a dark base
   // a vertex of the cap: a body vertex, or a point on a body edge (where the hairline cuts it)
   const lift = (p, nn) => {
     const h = Math.max(0, Math.min(1, (p[1] - H.eye[1]) / H.up));
