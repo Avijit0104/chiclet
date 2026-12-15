@@ -49,7 +49,7 @@ export function headFrame(body) {
 function hairline(H, p, girl, fringe) {
   const a = Math.abs(Math.atan2(p[0] - H.cx, (p[2] - H.cz) * H.f)) / Math.PI;
   const e = H.eye[1], u = H.up;
-  const front = e + u * (girl ? 0.5 : fringe ? 0.34 : 0.46);
+  const front = e + u * (girl ? 0.5 : fringe ? 0.36 : 0.56);
   const side = e + u * (girl ? 0.12 : 0.22);
   const back = e - u * (girl ? 0.62 : 0.55);
   if (a < 0.5) return lerp(front, side, smooth(a / 0.5));
@@ -271,7 +271,7 @@ function scalpLock(out, S, a0, e0, a1, e1, o, bones) {
   if (o.tipOut) { const k = P.length - 1; P[k] = add(P[k], mul(N[k], o.tipOut)); P[k - 1] = add(P[k - 1], mul(N[k - 1], o.tipOut * 0.4)); }
   if (o.tipDown) { const k = P.length - 1; P[k] = add(P[k], [0, -o.tipDown, 0]); P[k - 1] = add(P[k - 1], [0, -o.tipDown * 0.35, 0]); }
   strip(out, P, N, (t) => o.w * Math.pow(1 - t, 0.75) * (0.75 + 0.25 * Math.sin(Math.PI * Math.min(1, t * 1.5))),
-    (t) => o.th * (1 - 0.7 * t), bones, (t, sn) => (o.tone || 1) * (0.7 + 0.9 * Math.max(0, sn) * Math.sin(Math.PI * Math.min(1, 0.2 + t * 1.2))));
+    (t) => o.th * (1 - 0.7 * t), bones, (t, sn) => (o.tone || 1) * (0.8 + 2.6 * Math.pow(Math.max(0, sn), 2) * Math.exp(-Math.pow((t - (o.shine || 0.3)) / 0.13, 2))));
   return P;
 }
 
@@ -298,7 +298,7 @@ function boyLocks(out, S, H, style, bones) {
   const e = H.eye[1], u = H.up;
   // where the tips end: over the forehead (low for a fringe, high for a lifted front), above the ears, and
   // tapered short at the back of the neck
-  const frontY = e + u * (style.fringe ? 0.3 : 0.52);
+  const frontY = e + u * (style.fringe ? 0.32 : 0.6);
   const tipY = (az) => {
     const a = Math.abs(az) / Math.PI;
     if (a < 0.45) return lerp(frontY, e + u * 0.2, smooth(a / 0.45));
