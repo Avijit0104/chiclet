@@ -5,8 +5,9 @@ export const C = {
   TICK: 1 / 20,          // simulation / snapshot rate (s)
   PR: 0.38,              // player radius for collisions (m)
   RUN: 4.6,              // normal running speed (m/s)
-  CHIC_RUN: 4.7,         // the Chiclet runs a touch faster, so catching is possible
+  CHIC_RUN: 5.0,         // the Chiclet runs a little faster than everyone, so catching is easy enough for new players
   SPRINT: 6.6,           // sprint speed while the stamina bar lasts
+  CHIC_SPRINT: 6.9,      // ...and the Chiclet's sprint is a little faster too
   STAM_MAX: 100,
   STAM_DRAIN: 26,        // per second while sprinting (about 4 s from full)
   STAM_REGEN: 17,        // per second after STAM_DELAY without sprinting
@@ -15,7 +16,13 @@ export const C = {
   DASH_SPEED: 12.5,      // the Chiclet's dash
   DASH_TIME: 0.22,
   DASH_CD: 6,
-  TAG_R: 1.0,            // centre-to-centre distance that counts as a touch
+  TAG_R: 1.45,           // centre-to-centre distance that counts as a catch: bodies overlapping or a hand's reach apart
+  // A catch you see on your own phone counts. Phones draw other kids a little in the past (network + smoothing),
+  // so the phone of the kid who catches tells the room 'tag' and the room checks it against where the other kid
+  // really was over the last REWIND seconds (see Room.claim).
+  REWIND: 0.6,           // how far back the room looks for a claimed touch (s)
+  CLAIM_EXTRA: 0.35,     // extra reach for a claimed touch (the phone's smoothing between snapshots)
+  CLAIM_SLACK: 2.5,      // the catcher's own position in a claim may be this far ahead of the room's copy (m)
   FREEZE: 2,             // a new Chiclet stands still this long (counting) after being caught
   NO_TAGBACK: 3,         // the player who just passed the Chiclet on cannot be caught back for this long
   CALL_TIME: 15,         // the "Chiclet!" call phase lasts at most this long
@@ -41,7 +48,12 @@ export const SETTINGS = {
   callAfter: { options: [45, 60, 90, 120], def: 60, label: (v) => v + ' s' },
   map: { options: ['day', 'night'], def: 'day', label: (v) => (v === 'day' ? 'Village day' : 'Lantern night') },
   players: { options: [4, 5, 6, 7, 8], def: 6, label: (v) => v + ' players' },
+  bots: { options: ['easy', 'medium', 'hard'], def: 'medium', label: (v) => v[0].toUpperCase() + v.slice(1) },
 };
+
+// Bot difficulty: how fast the bots run compared with real players. Only bots: people always run at full speed.
+export const BOT_SPEED = { easy: 0.8, medium: 0.9, hard: 1 };
+export const botSpeed = (level) => BOT_SPEED[level] || 1;
 
 export const defaultSettings = () => Object.fromEntries(Object.entries(SETTINGS).map(([k, s]) => [k, s.def]));
 
@@ -181,7 +193,7 @@ export function blocked(ax, az, bx, bz, mapId, pad = 0.2) {
 // Speed a player may move at, given their state.
 export function maxSpeed(isChic, sprinting, dashing) {
   if (dashing) return C.DASH_SPEED;
-  if (sprinting) return C.SPRINT;
+  if (sprinting) return isChic ? C.CHIC_SPRINT : C.SPRINT;
   return isChic ? C.CHIC_RUN : C.RUN;
 }
 

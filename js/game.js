@@ -29,9 +29,9 @@ function drawLabel(s, name, mode, extra) {
   const { c, t } = s.userData, x = c.getContext('2d');
   x.clearRect(0, 0, 256, 96);
   x.font = 'bold 30px Trebuchet MS, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  if (mode === 'chic') {
-    x.fillStyle = '#e63946'; roundRect(x, 38, 4, 180, 38, 14); x.fill();
-    x.fillStyle = '#fff'; x.font = 'bold 26px Trebuchet MS, sans-serif'; x.fillText(extra || 'CHICLET', 128, 24);
+  if (mode === 'chic' || mode === 'safe') {
+    x.fillStyle = mode === 'safe' ? '#2a9d8f' : '#e63946'; roundRect(x, 38, 4, 180, 38, 14); x.fill();
+    x.fillStyle = '#fff'; x.font = 'bold 26px Trebuchet MS, sans-serif'; x.fillText(mode === 'safe' ? '🛡 ' + extra : extra || 'CHICLET', 128, 24);
     x.font = 'bold 28px Trebuchet MS, sans-serif';
   }
   x.lineWidth = 6; x.strokeStyle = '#000a';
@@ -200,6 +200,23 @@ export class Game {
 
   burst(x, z, color) { this.efx.stars(x, z, color); }
 
+  // A touch you see on your screen counts: the other kids are drawn a little in the past, so this phone tells the
+  // room at once and the room checks it against where they really were (Room.claim). Sent again every 0.15 s
+  // while you stay touching, so a touch the rules stopped (counting, no catching back) still catches once allowed.
+  claimTouches(myF) {
+    const M = this.me;
+    let want = null, r = C.TAG_R;
+    if (this.phase === PHASE.PLAY && myF & F.CHIC && !(myF & F.FROZEN)) want = (e) => !(e.f & (F.HIDDEN | F.IMMUNE));
+    else if (this.phase === PHASE.CALL && !(myF & (F.CHIC | F.TOUCHED | F.FROZEN))) { want = (e) => e.f & F.CHIC; r += 0.1; }
+    if (!want) return;
+    for (const e of this.ents.values()) {
+      if (e.id === this.myId || !e.buf.length || !want(e)) continue;
+      if (Math.hypot(e.x - M.x, e.z - M.z) >= r || this.t < (e.claimT || 0)) continue;
+      e.claimT = this.t + 0.15;
+      this.conn.send({ t: 'tag', id: e.id, x: +M.x.toFixed(3), z: +M.z.toFixed(3) });
+    }
+  }
+
   // ------------------------------------------------------------------ per frame
   frame(dt) {
     this.t += dt;
@@ -292,12 +309,14 @@ export class Game {
       let mode = e.id === this.myId ? 'me' : 'other', extra = '';
       if (isC) { mode = 'chic'; extra = e.f & F.FROZEN && this.phase !== PHASE.COUNT ? 'COUNTING…' : this.phase === PHASE.CALL ? 'TOUCH ME!' : 'CHICLET'; }
       else if (e.f & F.TOUCHED) mode = 'done';
+      else if (e.f & F.IMMUNE && this.phase === PHASE.PLAY) { mode = 'safe'; extra = 'SAFE'; } // just passed the Chiclet on: can't be caught back yet
       drawLabel(e.label, e.id === this.myId ? 'You' : e.name, mode, extra);
       // no name tag right at the camera (it would fill the screen)
       const camD = Math.hypot(e.x - this.camera.position.x, e.z - this.camera.position.z);
       e.label.visible = !hidden && (e.id !== this.myId || isC) && camD > 3;
     }
     this.world.update(this.t, occupied, this.camera.position);
+    this.claimTouches(myF);
     this.efx.update(dt);
     // the Chiclet's ground ring
     const ce = this.ents.get(chic);

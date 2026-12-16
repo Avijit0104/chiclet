@@ -1,7 +1,7 @@
 // One Chiclet room: players, bots, rules and scoring. Transport-agnostic: the Node server, the Cloudflare
 // Durable Object and solo play in the browser all create a Room and hand it a send(msg) function per person.
 // Messages are plain objects; the transport turns them into JSON if it needs to.
-import { C, PHASE, F, MAPS, collide, hideSpots, stepStamina, maxSpeed, cleanSettings, defaultSettings, finalScore } from './config.js';
+import { C, PHASE, F, MAPS, collide, hideSpots, stepStamina, maxSpeed, botSpeed, cleanSettings, defaultSettings, finalScore } from './config.js';
 import { CAST, BOT_NAMES } from './cast.js';
 import { newBrain, think } from './bots.js';
 
@@ -24,6 +24,7 @@ export class Room {
     this.tickN = 0;
     this.results = null;
     this.created = now();
+    this.simT = 0;               // match clock (s), for the position history used to check claimed touches
     this.open = false;           // host's "Let anyone join": lists the waiting room on the Friend's Night hub
   }
 
@@ -54,6 +55,7 @@ export class Room {
     switch (m.t) {
       case 'mv': return this.move(p, m);
       case 'act': return this.act(p, m.a);
+      case 'tag': return this.claim(p, m);
       case 'char': if (this.phase === PHASE.LOBBY || this.phase === PHASE.END) { p.char = this.cleanChar(m.c); this.sendLobby(); } return;
       case 'set': if (p.id === this.hostId && this.phase === PHASE.LOBBY) { this.settings = cleanSettings({ ...this.settings, ...m.s }); this.sendLobby(); } return;
       case 'open': if (p.id === this.hostId && (this.phase === PHASE.LOBBY || this.phase === PHASE.END)) { this.open = m.on === true; this.sendLobby(); } return;
@@ -98,7 +100,7 @@ export class Room {
     const p = { id: this.nextId++, name, char, bot, cid: cid || null, x: 0, z: 0, ry: 0, vx: 0, vz: 0, sp: 0,
       stam: C.STAM_MAX, stamT: 0, tired: false, spr: false, dashT: 0, dashCd: 0, chic: false, frozenT: 0,
       immuneT: 0, immuneFrom: 0, hidden: -1, hideT: 0, hideCd: 0, touched: false, pts: 0, chicTime: 0,
-      catches: 0, caught: 0, firsts: 0, hides: 0, found: 0, lastMv: 0, ai: bot ? newBrain() : null };
+      catches: 0, caught: 0, firsts: 0, hides: 0, found: 0, lastMv: 0, hist: [], ai: bot ? newBrain() : null };
     this.players.push(p);
     return p;
   }
@@ -141,7 +143,7 @@ export class Room {
       k++;
     }
     for (const p of this.players) Object.assign(p, { pts: 0, chicTime: 0, catches: 0, caught: 0, firsts: 0, hides: 0, found: 0, chic: false,
-      frozenT: 0, immuneT: 0, hidden: -1, hideT: 0, hideCd: 0, touched: false, stam: C.STAM_MAX, tired: false, dashT: 0, dashCd: 0, vx: 0, vz: 0, sp: 0 });
+      frozenT: 0, immuneT: 0, hidden: -1, hideT: 0, hideCd: 0, touched: false, stam: C.STAM_MAX, tired: false, dashT: 0, dashCd: 0, vx: 0, vz: 0, sp: 0, hist: [] });
     // stand in a ring round the middle, facing in
     const n = this.players.length;
     this.players.forEach((p, i) => {
@@ -213,6 +215,36 @@ export class Room {
     } else if (a === 'call') {
       if (p.chic && this.canCall()) this.startCall(p);
     }
+  }
+
+  // The phone of a person saw a touch on its own screen: the Chiclet touching someone (PLAY), or someone touching
+  // the Chiclet during a call (CALL). m: { id: the other kid, x, z: where this phone had its own kid }.
+  // Every phone draws the others ~0.2-0.4 s in the past (the trip through the server + smoothing), so the room's
+  // own check alone missed touches people clearly saw. The same rules apply (frozen, hiding, no catching back);
+  // only the distance is checked against where the other kid really was over the last REWIND seconds.
+  claim(p, m) {
+    if (p.bot || !(this.phase === PHASE.PLAY || this.phase === PHASE.CALL)) return;
+    const q = this.byId(m && m.id);
+    if (!q || q === p) return;
+    const x = +m.x, z = +m.z;
+    const at = isFinite(x) && isFinite(z) && Math.hypot(x - p.x, z - p.z) <= C.CLAIM_SLACK ? { x, z } : p;
+    if (this.phase === PHASE.PLAY) {
+      if (!p.chic || p.frozenT > 0 || !this.catchable(p, q)) return;
+      if (wasNear(q, at, C.TAG_R + C.CLAIM_EXTRA, this.simT - C.REWIND)) this.catch(p, q, 'touch');
+    } else if (q.chic && !p.touched && p.hidden < 0) {
+      if (wasNear(q, at, C.TAG_R + 0.1 + C.CLAIM_EXTRA, this.simT - C.REWIND)) this.touchChic(p);
+    }
+  }
+
+  // Can the Chiclet ch catch q right now (rules only, not distance)?
+  catchable(ch, q) { return q !== ch && q.hidden < 0 && !(q.immuneT > 0 && q.immuneFrom === ch.id); }
+
+  touchChic(q) {
+    q.touched = true;
+    this.touchOrder.push(q.id);
+    const first = this.touchOrder.length === 1;
+    if (first) { q.pts += C.PTS_FIRST_TOUCH; q.firsts++; }
+    this.events.push({ e: 'touch', id: q.id, n: this.touchOrder.length, first });
   }
 
   hide(p) {
@@ -346,6 +378,8 @@ export class Room {
       else if (dt > 0) { p.vx += (vx - p.vx) * 0.5; p.vz += (vz - p.vz) * 0.5; }
       p.sp = Math.hypot(p.vx, p.vz);
     }
+    this.simT += dt;
+    this.record();
     if (!playing) return;
     const ch = this.chicPlayer();
     this.timeLeft -= dt;
@@ -365,8 +399,8 @@ export class Room {
             }
           } else this.searchT[i] = Math.max(0, this.searchT[i] - dt);
         });
-        if (ch.chic) for (const q of this.players) {
-          if (q === ch || q.hidden >= 0 || (q.immuneT > 0 && q.immuneFrom === ch.id)) continue;
+        if (ch.chic && this.phase === PHASE.PLAY) for (const q of this.players) {
+          if (!this.catchable(ch, q)) continue;
           if (dist(ch, q) < C.TAG_R) { this.catch(ch, q); break; }
         }
       }
@@ -377,13 +411,7 @@ export class Room {
       while (this.callAcc >= 1) { this.callAcc -= 1; ch.pts += C.PTS_CALL_SEC; ch.callPts = (ch.callPts || 0) + C.PTS_CALL_SEC; }
       for (const q of this.players) {
         if (q === ch || q.touched) continue;
-        if (dist(ch, q) < C.TAG_R + 0.1) {
-          q.touched = true;
-          this.touchOrder.push(q.id);
-          const first = this.touchOrder.length === 1;
-          if (first) { q.pts += C.PTS_FIRST_TOUCH; q.firsts++; }
-          this.events.push({ e: 'touch', id: q.id, n: this.touchOrder.length, first });
-        }
+        if (dist(ch, q) < C.TAG_R + 0.1) this.touchChic(q);
       }
       const left = this.players.filter((q) => q !== ch && !q.touched).length;
       if (left === 0 || this.callLeft <= 0) this.endCall();
@@ -400,13 +428,24 @@ export class Room {
     const spr = stepStamina(p, r.spr, moving, dt);
     if (!moving) return;
     const L = Math.hypot(r.dir[0], r.dir[1]) || 1;
-    const sp = p.dashT > 0 ? C.DASH_SPEED : maxSpeed(p.chic, spr, false) * (spr ? 1 : r.speed);
+    // bots run slower on Easy and Medium (the room's "bots" setting); people are never slowed
+    const sp = (p.dashT > 0 ? C.DASH_SPEED : maxSpeed(p.chic, spr, false) * (spr ? 1 : r.speed)) * botSpeed(this.settings.bots);
     const q = collide({ x: p.x + (r.dir[0] / L) * sp * dt, z: p.z + (r.dir[1] / L) * sp * dt }, map);
     p.x = q.x; p.z = q.z;
     const want = Math.atan2(r.dir[0], r.dir[1]);
     let d = want - p.ry;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     p.ry += d * Math.min(1, dt * 12);
+  }
+
+  // Where everyone was over the last REWIND seconds (plus a little): [time, x, z], oldest first.
+  record() {
+    const old = this.simT - C.REWIND - 0.2;
+    for (const p of this.players) {
+      const h = p.hist || (p.hist = []);
+      h.push([this.simT, p.x, p.z]);
+      while (h.length && h[0][0] < old) h.shift();
+    }
   }
 
   end() {
@@ -459,6 +498,13 @@ export class Room {
 }
 
 function t0() { return Date.now(); }
+
+// Was q within r of the point at, now or at any moment since the time `since` (match clock)?
+export function wasNear(q, at, r, since) {
+  if (Math.hypot(q.x - at.x, q.z - at.z) < r) return true;
+  for (const [t, x, z] of q.hist || []) if (t >= since && Math.hypot(x - at.x, z - at.z) < r) return true;
+  return false;
+}
 
 // The hub's list of rooms anyone may join: the host turned "Let anyone join" on, the room is still in its
 // lobby, has a free seat and someone connected. items: [{ room, ...liveInfo() }]. Newest rooms first, 8 at most.
