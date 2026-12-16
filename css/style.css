@@ -352,12 +352,15 @@ input, select { font: inherit; }
 #board .brow.hot { color: #ff9a80; }
 #board .brow.hot .face { animation: hotring .6s ease-in-out infinite alternate; }
 #board .brow.bump b { animation: bump .45s cubic-bezier(.3, 1.8, .5, 1); }
-#board .pop { position: absolute; right: 30px; top: -6px; font-style: normal; font-weight: 900; font-size: 17px; color: #7dff8a;
+#board .pop { position: absolute; right: 34px; top: 4px; font-style: normal; font-weight: 900; font-size: 17px; color: #7dff8a;
   text-shadow: 0 2px 0 #0a3d12, 0 0 8px #000; pointer-events: none; animation: popup 1s ease-out forwards; }
 @keyframes hotring { from { box-shadow: 0 0 0 2px #ff3b1f, 0 0 4px #ff3b1f; } to { box-shadow: 0 0 0 3px #ff3b1f, 0 0 14px #ff3b1f; } }
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.6); color: #7dff8a; } 100% { transform: scale(1); } }
-@keyframes popup { 0% { opacity: 0; transform: translateY(6px) scale(.6); } 20% { opacity: 1; transform: translateY(-4px) scale(1.2); }
-  100% { opacity: 0; transform: translateY(-26px) scale(1); } }
+@keyframes popup { 0% { opacity: 0; transform: translateX(10px) scale(.6); } 20% { opacity: 1; transform: translateX(0) scale(1.25); }
+  70% { opacity: 1; transform: translateX(-6px) scale(1); } 100% { opacity: 0; transform: translateX(-14px) scale(.9); } }
+#board .brow.ice .face { box-shadow: 0 0 0 2px #9fdcff, 0 0 10px #9fdcff; filter: saturate(.4) brightness(1.15); }
+#board .brow.ice span::after { content: ' ❄'; color: #bfe8ff; }
+#board .brow.out { opacity: .45; }
 @container app (max-height: 460px) { #board { --rh: 27px; width: 156px; } #board .brow { font-size: 13px; } #board .brow b { font-size: 16px; } #board .brow .face { width: 18px; height: 18px; } }
 @container app (max-width: 520px) { #board { width: 138px; } #board .brow { font-size: 12px; } }
 
