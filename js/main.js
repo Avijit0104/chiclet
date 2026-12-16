@@ -9,6 +9,7 @@ import { Input } from './input.js';
 import { OnlineConn, LocalConn, clientId } from './net.js';
 import { Game, esc } from './game.js';
 import { sfx } from './audio.js';
+import { renderResults } from './results.js';
 import { view, onViewChange, canFullscreen, isFullscreen, isStandalone, isPhone, enterFullscreen, toggleFullscreen, onFullscreenChange } from './orient.js';
 
 const $ = (id) => document.getElementById(id);
@@ -300,13 +301,12 @@ function endGame() { if (game) { game.dispose(); game = null; } }
 
 function showResults(r) {
   if (!game) return;
-  const rows = r.list.map((p, i) => `<tr class="${p.id === myId ? 'me' : ''}"><td>${i + 1}</td><td>${esc(p.name)}${p.bot ? ' 🤖' : ''}</td><td>${p.pts}</td><td>${p.chicTime}s</td><td>${p.catches}</td><td class="sc">${p.score}</td></tr>`);
-  $('restable').innerHTML = '<tr><th>#</th><th>Kid</th><th>Bonus</th><th>Chiclet time</th><th>Catches</th><th>Score</th></tr>' + rows.join('');
-  const me = r.list.findIndex((p) => p.id === myId);
-  $('restitle').textContent = me === 0 ? 'You win!' : me > 0 ? `You came ${me + 1}${['st', 'nd', 'rd'][me] || 'th'}` : 'Match over';
-  $('titles').innerHTML = r.titles.map((t) => { const p = r.list.find((x) => x.id === t.id); return `<div><b>${t.title}</b>${esc(p ? p.name : '')} · ${t.why}</div>`; }).join('');
-  const host = lobby && lobby.host === myId;
-  $('again').classList.toggle('hide', !host);
+  renderResults(r, {
+    myId, host: lobby && lobby.host === myId, store, fx: 'confetti',
+    colors: ['#ffd23f', '#ff5d8f', '#2a9df4', '#43aa8b', '#9b5de5', '#ff9f1c'],
+    stats: (p) => [['✋', p.catches, 'catches'], ['⭐', p.pts, 'bonus'], ['🍬', p.chicTime + 's', 'as Chiclet']],
+    awards: { 'Boro Chiclet': '🍬', 'Catch master': '✋', 'Never caught': '🛡️', 'Quick hands': '⚡' },
+  });
   show('result');
 }
 $('again').onclick = () => conn && conn.send({ t: 'again' });
