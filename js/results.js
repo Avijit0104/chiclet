@@ -44,7 +44,7 @@ export function renderResults(r, o) {
     const p = list[i];
     return `<div class="pd p${i + 1}${p.id === o.myId ? ' me' : ''}" style="--d:${reveal[i]}s">
       <div class="pava">${i === 0 ? '<i class="crown">👑</i>' : ''}${face(p.char, 'big')}${p.bot ? '<i class="bot">🤖</i>' : ''}</div>
-      <div class="pname">${nm(p)}</div><b class="num" data-to="${p.score}">0</b><div class="pblock">${i + 1}</div></div>`;
+      <div class="pname">${nm(p)}</div><b class="pscore" data-to="${p.score}">0</b><div class="pblock">${i + 1}</div></div>`;
   }).join('');
 
   // your stats as icons
@@ -69,7 +69,7 @@ export function renderResults(r, o) {
     return `<i style="left:${(R() * 100).toFixed(1)}%;--c:${c};--t:${(2.4 + R() * 1.8).toFixed(2)}s;--dl:${(R() * 1.6).toFixed(2)}s;--r:${Math.round(R() * 720 - 360)}deg;--s:${(0.7 + R() * 0.6).toFixed(2)}">${o.fx === 'snow' ? '❄' : ''}</i>`;
   }).join('');
   for (const el of $('podium').querySelectorAll('.pd')) {
-    const num = el.querySelector('.num'), to = +num.dataset.to, d = parseFloat(el.style.getPropertyValue('--d')) * 1000;
+    const num = el.querySelector('.pscore'), to = +num.dataset.to, d = parseFloat(el.style.getPropertyValue('--d')) * 1000;
     if (quiet) { num.textContent = to; continue; }
     later(d + 150, () => {
       if (el.classList.contains('p1')) sfx.go(); else sfx.tick();
