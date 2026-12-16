@@ -48,7 +48,7 @@ export function renderResults(r, o) {
   }).join('');
 
   // your stats as icons
-  $('mystats').innerHTML = me ? o.stats(me).map(([ic, v, l]) => `<div><i>${ic}</i><b>${v}</b><small>${l}</small></div>`).join('') : '';
+  $('mystats').innerHTML = me ? o.stats(me).map(([ic, v, l]) => `<div><span><i>${ic}</i><b>${v}</b></span><small>${l}</small></div>`).join('') : '';
 
   // awards
   $('titles').innerHTML = (r.titles || []).slice(0, 4).map((t, k) => {
